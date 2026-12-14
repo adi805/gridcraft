@@ -223,6 +223,7 @@ fn calculated_table_column_keeps_formula_and_cell_value() {
                 totals_label: None,
                 formula: None,
                 unique_name: None,
+                query_field_id: None,
                 xml: None,
             },
             TableColumn {
@@ -232,6 +233,7 @@ fn calculated_table_column_keeps_formula_and_cell_value() {
                 totals_label: None,
                 formula: Some("A2*2".into()),
                 unique_name: None,
+                query_field_id: None,
                 xml: None,
             },
         ],
@@ -244,6 +246,7 @@ fn calculated_table_column_keeps_formula_and_cell_value() {
         filter: vec![],
         table_type: None,
         connection_id: None,
+        query_table: None,
     });
     let bytes = write_xlsx(&wb).unwrap();
     let mut pkg = Package::open(&bytes).unwrap();
@@ -281,6 +284,7 @@ fn this_row_references_are_written_in_long_form() {
                 totals_label: None,
                 formula: None,
                 unique_name: None,
+                query_field_id: None,
                 xml: None,
             },
             TableColumn {
@@ -290,6 +294,7 @@ fn this_row_references_are_written_in_long_form() {
                 totals_label: None,
                 formula: Some("[@Input]*2".into()),
                 unique_name: None,
+                query_field_id: None,
                 xml: None,
             },
         ],
@@ -302,6 +307,7 @@ fn this_row_references_are_written_in_long_form() {
         filter: vec![],
         table_type: None,
         connection_id: None,
+        query_table: None,
     });
     let bytes = write_xlsx(&wb).unwrap();
     let mut pkg = Package::open(&bytes).unwrap();
@@ -403,6 +409,26 @@ fn implicit_intersection_metadata_respects_function_argument_context() {
 }
 
 #[test]
+fn legacy_implicit_intersection_distinguishes_workbook_and_local_names() {
+    let body = r#"<sheetData>
+        <row r="1"><c r="A1"><v>10</v></c><c r="B1"><f>Rates</f><v>7</v></c><c r="C1"><f>[0]!Rates</f><v>10</v></c></row>
+        <row r="2"><c r="A2"><v>20</v></c><c r="B2"><f>[0]!Rates</f><v>20</v></c><c r="C2"><f>Rates</f><v>7</v></c></row>
+    </sheetData>"#;
+    let names = r#"<definedNames><definedName name="Rates">Data!$A$1:$A$2</definedName>
+        <definedName name="Rates" localSheetId="0">7</definedName></definedNames>"#;
+    let (wb, _) = read_xlsx(&super::minimal(body, &[], "", names)).unwrap();
+    let (reopened, _) = read_xlsx(&write_xlsx(&wb).unwrap()).unwrap();
+    for book in [&wb, &reopened] {
+        let sheet = book.sheet(0).unwrap();
+        for (address, text, saved) in [("B1", "Rates", 7.0), ("C1", "@[0]!Rates", 10.0), ("B2", "@[0]!Rates", 20.0), ("C2", "Rates", 7.0)] {
+            let cell = sheet.cell(at(address)).unwrap();
+            assert_eq!(cell.formula.as_ref().unwrap().text, text, "{address}");
+            assert_eq!(cell.value, Value::Number(saved), "{address}");
+        }
+    }
+}
+
+#[test]
 fn implicit_intersection_metadata_resolves_names_in_formula_sheet_scope() {
     let mut wb = Workbook::new();
     wb.sheets.push(Arc::new(Sheet::new("Results")));
@@ -476,6 +502,7 @@ fn implicit_intersection_metadata_distinguishes_table_rows_and_columns() {
                 totals_label: None,
                 formula: None,
                 unique_name: None,
+                query_field_id: None,
                 xml: None,
             },
             TableColumn {
@@ -485,6 +512,7 @@ fn implicit_intersection_metadata_distinguishes_table_rows_and_columns() {
                 totals_label: None,
                 formula: Some("[@Input]*2".into()),
                 unique_name: None,
+                query_field_id: None,
                 xml: None,
             },
         ],
@@ -497,6 +525,7 @@ fn implicit_intersection_metadata_distinguishes_table_rows_and_columns() {
         filter: vec![],
         table_type: None,
         connection_id: None,
+        query_table: None,
     });
     sh.cells.set(at("A2"), Cell::value(Value::Number(3.0)));
     sh.cells.set(at("B2"), formula("[@Input]*2", 6.0));

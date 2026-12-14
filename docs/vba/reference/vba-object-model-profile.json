@@ -16,12 +16,12 @@
     "unselected_medium": "Retain exact pages and native gaps/service dependencies outside the selected Medium ledgers."
   },
   "disposition_counts": {
-    "ACCEPTED_REQUIRED_NATIVE": 673,
+    "ACCEPTED_REQUIRED_NATIVE": 675,
     "DEFERRED_LOW": 1078,
-    "HIGH_REFERENCE_EXTENSION": 865,
-    "IMPLEMENTED_NATIVE_PARTIAL": 984,
+    "HIGH_REFERENCE_EXTENSION": 864,
+    "IMPLEMENTED_NATIVE_PARTIAL": 986,
     "METADATA_ONLY": 272,
-    "OUT_OF_SCOPE_GRIDCRAFT": 1002,
+    "OUT_OF_SCOPE_GRIDCRAFT": 999,
     "SERVICE_REQUIRED": 20,
     "UNSELECTED_MEDIUM": 1102
   },
@@ -59,12 +59,12 @@
     "ledger": "docs/vba/reference/vba-object-model-high-extension-review.json",
     "report": "docs/vba/reference/vba-object-model-high-extension-review.md",
     "reviewed": "2026-11-03",
-    "source_pages": 865,
+    "source_pages": 864,
     "status_counts": {
       "ELIGIBLE_NATIVE": 26,
       "GENERIC_DISPATCH": 50,
       "HOST_SERVICE_REVIEW": 42,
-      "NATIVE_SUBSET": 443,
+      "NATIVE_SUBSET": 442,
       "NO_NATIVE_CAPABILITY": 304
     }
   },
@@ -558,6 +558,9 @@
         "ChartObject.Placement",
         "Shape.Placement"
       ],
+      "xlprintlocation": [
+        "PageSetup.PrintComments"
+      ],
       "xlrowcol": [
         "Chart.PlotBy",
         "Chart.SetSourceData"
@@ -582,10 +585,13 @@
       ],
       "xlwindowtype": [
         "Window.Type"
+      ],
+      "xlwindowview": [
+        "Window.View"
       ]
     },
     "evidence_limit": "Static signature/registration reachability plus reviewed native factory tests; this is not exhaustive runtime option coverage. Variant scalars/arrays and language-owned Run results do not invent nominal Excel types.",
-    "implemented_member_descriptors": 1558,
+    "implemented_member_descriptors": 1564,
     "registered_object_types": 125,
     "root_witnesses": [
       {
@@ -1724,7 +1730,7 @@
     "unreachable_receivers": [],
     "unregistered_signature_types": []
   },
-  "required_source_ids": 673,
+  "required_source_ids": 675,
   "routing_corrections": [
     {
       "id": "AboveAverage.NumStdDev",
@@ -1854,6 +1860,6 @@
   ],
   "source_pages": 5996,
   "status": "ACCEPTED_BOUNDED_NATIVE_PROFILE",
-  "tiny_vba_revision": "87a862a9f11a372e112d7c166b9a82d74c8e009d",
+  "tiny_vba_revision": "1a79080db6b67ac531f282e391c97959ba52f1ba",
   "unresolved_required_source_ids": []
 }

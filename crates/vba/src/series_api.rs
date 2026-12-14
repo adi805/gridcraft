@@ -244,7 +244,7 @@ impl Bridge {
                 _ => Err(failure(438, "unsupported Series member")),
             };
         }
-        if call.kind != InvokeKind::Let {
+        if call.kind != InvokeKind::Let && !(call.kind == InvokeKind::Set && member == "xvalues") {
             return Err(failure(438, "unsupported series invocation"));
         }
         let a = arguments(call, &["Value"])?;
@@ -253,6 +253,14 @@ impl Bridge {
         let mut patch = json!({});
         match member.as_str() {
             "name" => patch["name"] = json!(string(v)?),
+            "xvalues"
+                if matches!(v, Value::Object(_))
+                    && matches!(c.kind, gridcraft_model::ChartKind::Scatter | gridcraft_model::ChartKind::ScatterLines) =>
+            {
+                let x = self.range_binding(s, v)?;
+                self.chart_command(s, sheet, id, "chart.setScatterSeriesX", json!({"series":index,"xRange":x}))?;
+                return Ok(Value::Empty);
+            }
             "values" | "xvalues" | "bubblesizes" => {
                 patch[match member.as_str() {
                     "values" => "values",

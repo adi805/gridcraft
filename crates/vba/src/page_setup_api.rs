@@ -3,13 +3,14 @@ use super::features::{Feature, reads};
 use super::objects::{arguments, numeric_index, required, string};
 use super::{Bridge, HostCall, HostResult, InvokeKind, Object, Session, Value, failure, values};
 use gridcraft_engine::cmd::print::{PrintOptions, join_header_footer, layout_sheet, split_header_footer};
-use gridcraft_engine::model::{HfPage, Orientation};
+use gridcraft_engine::model::{HfPage, NotePrintMode, Orientation, PageOrder};
 use serde_json::json;
 const PAPERS: &[(i32, &str)] = &[
     (1, "Letter"),
     (3, "Tabloid"),
     (4, "Ledger"),
     (5, "Legal"),
+    (6, "Statement"),
     (7, "Executive"),
     (8, "A3"),
     (9, "A4"),
@@ -17,6 +18,8 @@ const PAPERS: &[(i32, &str)] = &[
     (12, "B4"),
     (13, "B5"),
     (17, "11x17"),
+    (20, "Envelope #10"),
+    (27, "Envelope DL"),
 ];
 fn page_node(si: usize, part: i32, key: u64, s: &Session) -> HostResult<Feature> {
     let mut f = Feature::new("Page", Some(si));
@@ -194,7 +197,16 @@ impl Bridge {
             return match m.as_str() {
                 "parent" => self.intern(Object::Sheet(si)),
                 "application" => self.intern(Object::Application),
-                "order" => Ok(Value::Long(1)),
+                "excluded" => Ok(Value::Boolean(pr.excluded)),
+                "printcomments" => Ok(Value::Long(match pr.note_print_mode.unwrap_or(NotePrintMode::None) {
+                    NotePrintMode::None => -4142,
+                    NotePrintMode::AsDisplayed => 16,
+                    NotePrintMode::AtEnd => 1,
+                })),
+                "order" => Ok(Value::Long(match pr.page_order {
+                    PageOrder::DownThenOver => 1,
+                    PageOrder::OverThenDown => 2,
+                })),
                 "orientation" => Ok(Value::Long(if pr.orientation == Orientation::Portrait { 1 } else { 2 })),
                 "papersize" => Ok(Value::Long(
                     PAPERS
@@ -249,6 +261,23 @@ impl Bridge {
             p["margins"][["left", "right", "top", "bottom", "header", "footer"][index]] = json!(n / 72.0);
         } else {
             match m.as_str() {
+                "printcomments" => {
+                    let mode = match numeric_index(v)? {
+                        -4142 => NotePrintMode::None,
+                        16 => NotePrintMode::AsDisplayed,
+                        1 => NotePrintMode::AtEnd,
+                        _ => return Err(failure(1004, "unsupported note print mode")),
+                    };
+                    p["notePrintMode"] = json!(mode.id());
+                }
+                "order" => {
+                    let order = match numeric_index(v)? {
+                        1 => PageOrder::DownThenOver,
+                        2 => PageOrder::OverThenDown,
+                        _ => return Err(failure(1004, "unsupported page order")),
+                    };
+                    p["pageOrder"] = json!(order.id());
+                }
                 "orientation" => {
                     p["orientation"] = json!(match numeric_index(v)? {
                         1 => "portrait",
@@ -310,6 +339,7 @@ impl Bridge {
                         "centervertically" => ("centerV", false),
                         "printgridlines" => ("gridlines", false),
                         "printheadings" => ("headings", false),
+                        "excluded" => ("excluded", false),
                         "differentfirstpageheaderfooter" => ("differentFirst", true),
                         "oddandevenpagesheaderfooter" => ("differentOddEven", true),
                         "scalewithdocheaderfooter" => ("scaleWithDoc", true),
@@ -354,7 +384,9 @@ pub(crate) fn descriptors() -> Vec<super::MemberDescriptor> {
         ("PageSetup", "Zoom", "Property Zoom As Variant"),
         ("PageSetup", "FitToPagesWide", "Property FitToPagesWide As Variant"),
         ("PageSetup", "FitToPagesTall", "Property FitToPagesTall As Variant"),
-        ("PageSetup", "Order", "Property Get Order() As XlOrder"),
+        ("PageSetup", "PrintComments", "Property PrintComments As XlPrintLocation"),
+        ("PageSetup", "Excluded", "Property Excluded As Boolean"),
+        ("PageSetup", "Order", "Property Order As XlOrder"),
         ("PageSetup", "LeftMargin", "Property LeftMargin As Double"),
         ("PageSetup", "RightMargin", "Property RightMargin As Double"),
         ("PageSetup", "TopMargin", "Property TopMargin As Double"),

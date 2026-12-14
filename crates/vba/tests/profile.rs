@@ -56,3 +56,40 @@ End Sub"#,
     assert_eq!(ide.mode(), Mode::Completed, "{:?}", ide.diagnostics);
     Ok(())
 }
+
+#[cfg_attr(all(target_arch = "wasm32", target_os = "unknown"), wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(all(target_arch = "wasm32", target_os = "unknown")), test)]
+fn calculator_members_are_discoverable_on_both_receivers_without_shadowing_native_properties() {
+    use gridcraft_vba::{CompatibilityStatus, catalog, compatibility};
+    let members = catalog()
+        .into_iter()
+        .filter(|m| m.supported)
+        .map(|m| ((m.owner, m.name.to_ascii_uppercase()), m.signature))
+        .collect::<std::collections::BTreeMap<_, _>>();
+    for name in gridcraft_engine::functions::all().iter().map(|f| f.name).chain(gridcraft_engine::calc::SPECIAL_FUNCTIONS.iter().copied()) {
+        let member = name.replace('.', "_");
+        for owner in ["Application", "WorksheetFunction"] {
+            let signature = members.get(&(owner.to_owned(), member.clone()));
+            if name.starts_with("CUBE")
+                || matches!(
+                    name,
+                    "FILTERXML" | "WEBSERVICE" | "RTD" | "LET" | "LAMBDA" | "MAP" | "BYROW" | "BYCOL" | "REDUCE" | "SCAN" | "MAKEARRAY" | "ISOMITTED"
+                )
+            {
+                assert!(signature.is_none(), "{owner}.{member}");
+            } else if owner == "Application" && matches!(name, "ROWS" | "COLUMNS" | "SHEETS") {
+                assert!(signature.is_some_and(|s| s.starts_with("Property ")), "{owner}.{member}");
+            } else {
+                assert!(signature.is_some_and(|s| s.starts_with("Function ")), "{owner}.{member}");
+            }
+        }
+    }
+    for owner in ["Application", "WorksheetFunction"] {
+        let finding = compatibility(Some(owner), "xLoOkUp");
+        assert_eq!(finding.status, CompatibilityStatus::Supported);
+        let signature = finding.signature.unwrap();
+        assert!(signature.contains("Arg3 As Variant, Optional Arg4 As Variant"));
+        assert!(signature.ends_with("Optional Arg6 As Variant) As Variant"));
+        assert_eq!(compatibility(Some(owner), "Binom_Dist_Range").status, CompatibilityStatus::Supported);
+    }
+}

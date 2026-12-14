@@ -56,6 +56,10 @@ If p.PrintArea <> "$A$1:$F$80" Then Err.Raise 5
 If p.PrintTitleRows <> "$1:$2" Or p.PrintTitleColumns <> "$A:$B" Then Err.Raise 5
 If p.Zoom <> False Or p.FitToPagesWide <> 1 Or p.FitToPagesTall <> False Then Err.Raise 5
 If p.Order <> xlDownThenOver Then Err.Raise 5
+p.Order=xlOverThenDown
+If p.Order <> xlOverThenDown Then Err.Raise 5
+p.PaperSize=xlPaperEnvelopeDL
+If p.PaperSize <> xlPaperEnvelopeDL Then Err.Raise 5
 If Not p.PrintGridlines Or Not p.PrintHeadings Or Not p.CenterHorizontally Or Not p.CenterVertically Then Err.Raise 5
 If ActiveSheet.Name <> "Sheet1" Then Err.Raise 5
 End Sub"#,
@@ -64,6 +68,8 @@ End Sub"#,
     s.execute("sheet.activate", json!({"sheet":0}))?;
     finish(&mut s, &mut b, &mut ide)?;
     let p = s.doc()?.wb.sheet(1).ok_or("sheet")?.print.clone();
+    assert_eq!(p.page_order, gridcraft_model::PageOrder::OverThenDown);
+    assert_eq!(p.paper, "Envelope DL");
     assert_eq!(p.fit_to, Some((1, 0)));
     let bytes = gridcraft_xlsx::write_xlsx(&s.doc()?.wb)?;
     let (wb, _) = gridcraft_xlsx::read_xlsx(&bytes)?;
@@ -121,6 +127,9 @@ fn page_setup_invalid_options_refuse_before_native_edits() -> R {
 Dim p As PageSetup
 Set p=ActiveSheet.PageSetup
 On Error Resume Next
+p.Order=99
+If Err.Number <> 1004 Then Err.Raise 5
+Err.Clear
 p.LeftMargin=-1
 If Err.Number <> 1004 Then Err.Raise 5
 Err.Clear
@@ -618,5 +627,27 @@ fn reset_cancels_unsubmitted_print_requests_without_replay() -> R {
     assert!(!b.print_request_pending(request.token));
     assert!(b.respond_to_print(request.token, Ok(gridcraft_vba::PrintResponse::Done)).is_err());
     assert!(s.doc()?.wb.sheet(0).ok_or("sheet")?.cell(gridcraft_engine::core::CellRef::new(0, 0)).is_none());
+    Ok(())
+}
+
+#[cfg_attr(all(target_arch = "wasm32", target_os = "unknown"), wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(all(target_arch = "wasm32", target_os = "unknown")), test)]
+fn workbook_print_exclusion_and_xlsx_note_mode_have_distinct_persistence() -> R {
+    let (mut s, mut b, mut ide) = setup(
+        r#"Sub Main()
+Dim p As PageSetup
+Set p = ActiveSheet.PageSetup
+p.Excluded = True
+p.PrintComments = xlPrintSheetEnd
+If Not p.Excluded Or p.PrintComments <> xlPrintSheetEnd Then Err.Raise 5
+End Sub"#,
+    )?;
+    finish(&mut s, &mut b, &mut ide)?;
+    assert!(s.doc()?.wb.sheet(0).ok_or("sheet")?.print.excluded);
+    let bytes = gridcraft_xlsx::write_xlsx(&s.doc()?.wb)?;
+    let (wb, _) = gridcraft_xlsx::read_xlsx(&bytes)?;
+    let print = &wb.sheet(0).ok_or("sheet")?.print;
+    assert!(!print.excluded);
+    assert_eq!(print.note_print_mode, Some(gridcraft_model::NotePrintMode::AtEnd));
     Ok(())
 }

@@ -519,3 +519,37 @@ End Sub"#,
     assert!(s.doc()?.is_dirty());
     Ok(())
 }
+
+#[cfg_attr(all(target_arch = "wasm32", target_os = "unknown"), wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(all(target_arch = "wasm32", target_os = "unknown")), test)]
+fn sheet_view_commands_follow_the_receiver_and_keep_sheets_separate() -> R {
+    let (mut s, mut b, mut ide) = setup(
+        r#"Option Explicit
+Sub Main()
+Dim w As Excel.Window
+Set w = ActiveWindow
+w.View = xlPageBreakPreview
+If Not ActiveSheet.DisplayPageBreaks Then Err.Raise 5
+w.View = xlNormalView
+ActiveSheet.DisplayPageBreaks = False
+Worksheets(2).DisplayPageBreaks = True
+If ActiveSheet.DisplayPageBreaks Then Err.Raise 5
+w.Zoom = 135
+w.View = xlPageLayoutView
+If w.View <> xlPageLayoutView Then Err.Raise 5
+On Error Resume Next
+w.Zoom = 401
+Range("A1").Value2 = Err.Number
+On Error GoTo 0
+If w.Zoom <> 135 Then Err.Raise 5
+End Sub"#,
+    )?;
+    s.execute("home.insertSheet", json!({"name":"Other"}))?;
+    s.execute("sheet.activate", json!({"sheet":0}))?;
+    finish(&mut s, &mut b, &mut ide)?;
+    let wb = &s.doc()?.wb;
+    assert_eq!(wb.sheet(0).ok_or("sheet")?.value(CellRef::new(0, 0)), gridcraft_engine::core::Value::Number(1004.0));
+    assert!(wb.sheet(1).ok_or("sheet")?.show_page_breaks);
+    assert_eq!(wb.sheet(0).ok_or("sheet")?.view, gridcraft_model::SheetViewMode::PageLayout);
+    Ok(())
+}

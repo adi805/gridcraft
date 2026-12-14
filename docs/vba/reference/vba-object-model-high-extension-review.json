@@ -4,7 +4,7 @@
   "reviewed": "2026-11-03",
   "baseline_commit": "fe57773a",
   "documentation_commit": "b202c96d9d53896593b73d6fae57f5230601a5e3",
-  "scope": "Capability review of the 885 HIGH_REFERENCE_EXTENSION source pages from OM20; no new runtime contract, priority downgrade or broader compatibility acceptance. Source presence/nearby features are not proof of the full Excel member.",
+  "scope": "Capability review of the remaining HIGH_REFERENCE_EXTENSION source pages from OM20; no new runtime contract, priority downgrade or broader compatibility acceptance. Source presence/nearby features are not proof of the full Excel member.",
   "status_meanings": {
     "ELIGIBLE_NATIVE": "Existing native behavior supports a bounded projection candidate; implementation, exact binding/lifetime/error tests and any write path are still required.",
     "NATIVE_SUBSET": "Related native state/effects exist, but a named semantic, editable field, receiver or service boundary is incomplete. Not automatically eligible as a whole member.",
@@ -761,7 +761,6 @@
         "api/Excel.Worksheet.CircularReference.md",
         "api/Excel.Worksheet.ClearArrows.md",
         "api/Excel.Worksheet.ClearCircles.md",
-        "api/Excel.Worksheet.DisplayPageBreaks.md",
         "api/Excel.Worksheet.EnableAutoFilter.md",
         "api/Excel.Worksheet.EnableOutlining.md",
         "api/Excel.Worksheet.EnablePivotTable.md",

@@ -359,12 +359,24 @@ and other service-dependent intrinsics are listed in
 
 ## Worksheet functions
 
-Use `Application.WorksheetFunction.Name(...)` for the calculator-backed function
-bridge. A Range argument retains its reference context; bounded scalar and array
-arguments are also accepted. An error returned by the calculator becomes VBA
-error 1004. Calls accept up to 30 arguments; the explicit member signatures define
-required and optional slots. Underscores in VBA names map to dots in calculator
-names, for example `Norm_Dist` maps to `NORM.DIST`.
+Use `WorksheetFunction.Name(...)` or `Application.WorksheetFunction.Name(...)`
+to raise VBA error 1004 on a worksheet error. Use `Application.Name(...)`
+to receive the error as a Variant and check it with `IsError`. Native properties
+take precedence on Application. For instance, use `WorksheetFunction.Rows(r)`
+to count rows because `Application.Rows` returns a Range.
+
+The bridge accepts up to 30 arguments, including Range references, scalars and
+bounded arrays. Dots become underscores in VBA, so `T.INV.2T` becomes
+`T_Inv_2T`. Use `Evaluate` or `Formula2` for expressions that bind names or
+require lambdas.
+
+```vb
+Dim position As Variant
+position = Application.XMatch(Range("D1"), Range("A1:A20"))
+If Not IsError(position) Then Range("E1").Value2 = position
+Range("E2").Value2 = WorksheetFunction.Binom_Dist_Range(3, 0.5, 1, 2)
+Range("E3").Value2 = Evaluate("SUM(MAP({2,3},LAMBDA(x,x*x)))")
+```
 
 ### Functions with declared member signatures
 
@@ -417,20 +429,33 @@ names, for example `Norm_Dist` maps to `NORM.DIST`.
 
 ### Additional functions through generic dispatch
 
-The following functions use the existing calculator-dispatch route. They do not
-yet have individual typed member signatures in the adapter catalogue. Treat their
-arguments as the calculator contract and do not assume Excel-specific named
-parameter metadata or complete Excel behavior.
+The editor and compatibility report also include these functions from the live
+calculator. Their signatures use `Arg1`, `Arg2` and so on, with optional slots
+derived from the calculator. The pinned Excel reference is tracked separately.
 
 <!-- BEGIN VBA GENERIC FUNCTIONS -->
 
-- `acot`, `acoth`, `arabic`, `base`, `binom_dist_range`, `bitand`, `bitlshift`, `bitor`
-- `bitrshift`, `bitxor`, `ceiling_math`, `combina`, `cot`, `coth`, `csc`, `csch`
-- `days`, `decimal`, `encodeurl`, `floor_math`, `forecast_ets`, `forecast_ets_confint`, `forecast_ets_seasonality`, `forecast_ets_stat`
-- `forecast_linear`, `gamma`, `gauss`, `ifna`, `imcosh`, `imcot`, `imcsc`, `imcsch`
-- `imsec`, `imsech`, `imsinh`, `imtan`, `isformula`, `isoweeknum`, `munit`, `numbervalue`
-- `pduration`, `permutationa`, `phi`, `rri`, `sec`, `sech`, `skew_p`, `unichar`
-- `unicode`, `xor`
+- `ABS`, `ACOT`, `ACOTH`, `ADDRESS`, `ARABIC`, `AREAS`, `ARRAYTOTEXT`, `ATAN`
+- `AVERAGEA`, `BASE`, `BINOM_DIST_RANGE`, `BITAND`, `BITLSHIFT`, `BITOR`, `BITRSHIFT`, `BITXOR`
+- `CEILING_MATH`, `CELL`, `CHAR`, `CHOOSECOLS`, `CHOOSEROWS`, `CODE`, `COLUMN`, `COLUMNS`
+- `COMBINA`, `CONCAT`, `CONCATENATE`, `COS`, `COT`, `COTH`, `CSC`, `CSCH`
+- `DATE`, `DATEDIF`, `DATEVALUE`, `DAY`, `DAYS`, `DECIMAL`, `DROP`, `ECMA_CEILING`
+- `ENCODEURL`, `ERROR_TYPE`, `EUROCONVERT`, `EXACT`, `EXP`, `EXPAND`, `FALSE`, `FILTER`
+- `FLOOR_MATH`, `FORECAST_ETS`, `FORECAST_ETS_CONFINT`, `FORECAST_ETS_SEASONALITY`, `FORECAST_ETS_STAT`, `FORECAST_LINEAR`, `FORMULATEXT`, `GAMMA`
+- `GAUSS`, `GETPIVOTDATA`, `GROUPBY`, `HOUR`, `HSTACK`, `HYPERLINK`, `IF`, `IFNA`
+- `IFS`, `IMCOSH`, `IMCOT`, `IMCSC`, `IMCSCH`, `IMSEC`, `IMSECH`, `IMSINH`
+- `IMTAN`, `INDIRECT`, `INFO`, `INT`, `ISBLANK`, `ISFORMULA`, `ISOWEEKNUM`, `ISREF`
+- `JIS`, `LEFT`, `LEFTB`, `LEN`, `LENB`, `LOWER`, `MAXA`, `MAXIFS`
+- `MID`, `MIDB`, `MINA`, `MINIFS`, `MINUTE`, `MOD`, `MONTH`, `MUNIT`
+- `N`, `NA`, `NOT`, `NOW`, `NUMBERVALUE`, `OFFSET`, `PDURATION`, `PERCENTOF`
+- `PERMUTATIONA`, `PHI`, `PIVOTBY`, `RAND`, `RANDARRAY`, `REGEXEXTRACT`, `REGEXREPLACE`, `REGEXTEST`
+- `RIGHT`, `RIGHTB`, `ROW`, `ROWS`, `RRI`, `SEC`, `SECH`, `SECOND`
+- `SEQUENCE`, `SHEET`, `SHEETS`, `SIGN`, `SIN`, `SKEW_P`, `SORT`, `SORTBY`
+- `SQRT`, `STDEVA`, `STDEVPA`, `SWITCH`, `T`, `TAKE`, `TAN`, `TEXTAFTER`
+- `TEXTBEFORE`, `TEXTJOIN`, `TEXTSPLIT`, `TIME`, `TIMEVALUE`, `TOCOL`, `TODAY`, `TOROW`
+- `TRIMRANGE`, `TRUE`, `TRUNC`, `TYPE`, `UNICHAR`, `UNICODE`, `UNIQUE`, `UPPER`
+- `VALUE`, `VALUETOTEXT`, `VARA`, `VARPA`, `VSTACK`, `WRAPCOLS`, `WRAPROWS`, `XLOOKUP`
+- `XMATCH`, `XOR`, `YEAR`, `YIELD`
 
 <!-- END VBA GENERIC FUNCTIONS -->
 
@@ -438,6 +463,21 @@ parameter metadata or complete Excel behavior.
 external-data services; see [unsupported functions](unsupported.md#worksheet-functions).
 
 ## Workbook and worksheet features
+
+- `Range("A1:B5").CopyMarkdown()` returns the visible rows as Markdown text.
+  This GridCraft extension leaves the clipboard and selection alone.
+- Use `chart.ChartType = xlPareto` for Pareto charts. For a scatter chart,
+  `Set series.XValues = Range("C2:C9")` links the X range to the series.
+  Use one row or column with one cell per Y value. Assigning an array copies values.
+- `Worksheet.DisplayPageBreaks` controls the sheet's page boundaries. With one
+  window on a workbook, `ActiveWindow.View` selects Normal, Page Layout or Page
+  Break Preview. Set `ActiveWindow.Zoom` to 10–400 or `True` to fit the selection.
+  A second window on the same workbook makes these two properties unavailable.
+- `PageSetup.Order` accepts `xlDownThenOver` and `xlOverThenDown`.
+  `PageSetup.PrintComments` preserves the note print setting in XLSX. PDF
+  rendering does not draw those notes. The GridCraft extension
+  `PageSetup.Excluded` skips a sheet in whole-workbook printing unless all
+  visible sheets are excluded. GridCraft JSON retains this flag. XLSX drops it.
 
 | Area | Supported features | Main boundary |
 |---|---|---|
@@ -569,7 +609,7 @@ A listed object is a projection of existing native state, not a complete Excel c
 | `Names` | `Add`, `Application`, `Count`, `Item`, `Parent` |
 | `Outline` | `Application`, `Parent`, `ShowLevels`, `SummaryColumn`, `SummaryRow` |
 | `Page` | `CenterFooter`, `CenterHeader`, `LeftFooter`, `LeftHeader`, `RightFooter`, `RightHeader` |
-| `PageSetup` | `AlignMarginsHeaderFooter`, `Application`, `BottomMargin`, `CenterFooter`, `CenterHeader`, `CenterHorizontally`, `CenterVertically`, `DifferentFirstPageHeaderFooter`, `EvenPage`, `FirstPage`, `FitToPagesTall`, `FitToPagesWide`, `FooterMargin`, `HeaderMargin`, `LeftFooter`, `LeftHeader`, `LeftMargin`, `OddAndEvenPagesHeaderFooter`, `Order`, `Orientation`, `Pages`, `PaperSize`, `Parent`, `PrintArea`, `PrintGridlines`, `PrintHeadings`, `PrintTitleColumns`, `PrintTitleRows`, `RightFooter`, `RightHeader`, `RightMargin`, `ScaleWithDocHeaderFooter`, `TopMargin`, `Zoom` |
+| `PageSetup` | `AlignMarginsHeaderFooter`, `Application`, `BottomMargin`, `CenterFooter`, `CenterHeader`, `CenterHorizontally`, `CenterVertically`, `DifferentFirstPageHeaderFooter`, `EvenPage`, `Excluded`, `FirstPage`, `FitToPagesTall`, `FitToPagesWide`, `FooterMargin`, `HeaderMargin`, `LeftFooter`, `LeftHeader`, `LeftMargin`, `OddAndEvenPagesHeaderFooter`, `Order`, `Orientation`, `Pages`, `PaperSize`, `Parent`, `PrintArea`, `PrintComments`, `PrintGridlines`, `PrintHeadings`, `PrintTitleColumns`, `PrintTitleRows`, `RightFooter`, `RightHeader`, `RightMargin`, `ScaleWithDocHeaderFooter`, `TopMargin`, `Zoom` |
 | `Pages` | `Count`, `Item` |
 | `PivotCache` | `Application`, `Index`, `OLAP`, `Parent`, `RecordCount`, `Refresh`, `SourceData`, `SourceType` |
 | `PivotCaches` | `Application`, `Count`, `Item`, `Parent` |
@@ -583,7 +623,7 @@ A listed object is a projection of existing native state, not a complete Excel c
 | `PivotTables` | `Add`, `Application`, `Count`, `Item`, `Parent` |
 | `PlotArea` | `Application`, `Height`, `InsideHeight`, `InsideLeft`, `InsideTop`, `InsideWidth`, `Left`, `Parent`, `Top`, `Width` |
 | `Protection` | `AllowDeletingColumns`, `AllowDeletingRows`, `AllowEditRanges`, `AllowFiltering`, `AllowFormattingCells`, `AllowFormattingColumns`, `AllowFormattingRows`, `AllowInsertingColumns`, `AllowInsertingHyperlinks`, `AllowInsertingRows`, `AllowSorting`, `AllowUsingPivotTables` |
-| `Range` | `Activate`, `AddComment`, `AddCommentThreaded`, `Address`, `AdvancedFilter`, `AllowEdit`, `Application`, `Areas`, `AutoComplete`, `AutoFill`, `AutoFilter`, `AutoFit`, `Borders`, `CellControl`, `Cells`, `Clear`, `ClearComments`, `ClearContents`, `ClearFormats`, `ClearHyperlinks`, `ClearNotes`, `Column`, `ColumnWidth`, `Columns`, `Comment`, `CommentThreaded`, `Consolidate`, `Copy`, `Count`, `CountLarge`, `CurrentArray`, `CurrentRegion`, `Cut`, `DataSeries`, `Delete`, `End`, `EntireColumn`, `EntireRow`, `Evaluate`, `ExportAsFixedFormat`, `FillDown`, `FillLeft`, `FillRight`, `FillUp`, `Find`, `FindNext`, `FindPrevious`, `Font`, `FormatConditions`, `Formula`, `Formula2`, `Formula2Local`, `Formula2R1C1`, `Formula2R1C1Local`, `FormulaArray`, `FormulaHidden`, `FormulaLocal`, `FormulaR1C1`, `FormulaR1C1Local`, `GoalSeek`, `Group`, `HasArray`, `HasFormula`, `HasSpill`, `Height`, `Hidden`, `HorizontalAlignment`, `Hyperlinks`, `IndentLevel`, `Insert`, `Interior`, `Item`, `ListObject`, `Locked`, `Merge`, `MergeArea`, `MergeCells`, `Next`, `NoteText`, `NumberFormat`, `NumberFormatLocal`, `Offset`, `Orientation`, `OutlineLevel`, `PageBreak`, `Parent`, `PasteSpecial`, `PivotCell`, `PivotTable`, `Previous`, `PrintOut`, `Range`, `RemoveDuplicates`, `Replace`, `Resize`, `Row`, `RowHeight`, `Rows`, `Select`, `ShowDetail`, `ShrinkToFit`, `Sort`, `SpecialCells`, `SpillParent`, `Style`, `Subtotal`, `Table`, `TextToColumns`, `UnMerge`, `Ungroup`, `Validation`, `Value`, `Value2`, `VerticalAlignment`, `Width`, `Worksheet`, `WrapText` |
+| `Range` | `Activate`, `AddComment`, `AddCommentThreaded`, `Address`, `AdvancedFilter`, `AllowEdit`, `Application`, `Areas`, `AutoComplete`, `AutoFill`, `AutoFilter`, `AutoFit`, `Borders`, `CellControl`, `Cells`, `Clear`, `ClearComments`, `ClearContents`, `ClearFormats`, `ClearHyperlinks`, `ClearNotes`, `Column`, `ColumnWidth`, `Columns`, `Comment`, `CommentThreaded`, `Consolidate`, `Copy`, `CopyMarkdown`, `Count`, `CountLarge`, `CurrentArray`, `CurrentRegion`, `Cut`, `DataSeries`, `Delete`, `End`, `EntireColumn`, `EntireRow`, `Evaluate`, `ExportAsFixedFormat`, `FillDown`, `FillLeft`, `FillRight`, `FillUp`, `Find`, `FindNext`, `FindPrevious`, `Font`, `FormatConditions`, `Formula`, `Formula2`, `Formula2Local`, `Formula2R1C1`, `Formula2R1C1Local`, `FormulaArray`, `FormulaHidden`, `FormulaLocal`, `FormulaR1C1`, `FormulaR1C1Local`, `GoalSeek`, `Group`, `HasArray`, `HasFormula`, `HasSpill`, `Height`, `Hidden`, `HorizontalAlignment`, `Hyperlinks`, `IndentLevel`, `Insert`, `Interior`, `Item`, `ListObject`, `Locked`, `Merge`, `MergeArea`, `MergeCells`, `Next`, `NoteText`, `NumberFormat`, `NumberFormatLocal`, `Offset`, `Orientation`, `OutlineLevel`, `PageBreak`, `Parent`, `PasteSpecial`, `PivotCell`, `PivotTable`, `Previous`, `PrintOut`, `Range`, `RemoveDuplicates`, `Replace`, `Resize`, `Row`, `RowHeight`, `Rows`, `Select`, `ShowDetail`, `ShrinkToFit`, `Sort`, `SpecialCells`, `SpillParent`, `Style`, `Subtotal`, `Table`, `TextToColumns`, `UnMerge`, `Ungroup`, `Validation`, `Value`, `Value2`, `VerticalAlignment`, `Width`, `Worksheet`, `WrapText` |
 | `Scenario` | `Application`, `ChangeScenario`, `ChangingCells`, `Comment`, `Delete`, `Index`, `Name`, `Parent`, `Show`, `Values` |
 | `Scenarios` | `Add`, `Application`, `Count`, `CreateSummary`, `Item`, `Parent` |
 | `Series` | `Application`, `ApplyDataLabels`, `AxisGroup`, `BubbleSizes`, `ChartType`, `DataLabels`, `Delete`, `Format`, `Formula`, `HasDataLabels`, `Name`, `Parent`, `PlotOrder`, `QuartileCalculationInclusiveMedian`, `Smooth`, `Trendlines`, `Values`, `XValues` |
@@ -615,11 +655,11 @@ A listed object is a projection of existing native state, not a complete Excel c
 | `Validation` | `Add`, `AlertStyle`, `Application`, `Delete`, `ErrorMessage`, `ErrorTitle`, `Formula1`, `Formula2`, `IgnoreBlank`, `InCellDropdown`, `InputMessage`, `InputTitle`, `Modify`, `Operator`, `Parent`, `ShowError`, `ShowInput`, `Type`, `Value` |
 | `Watch` | `Application`, `Delete`, `Parent`, `Source` |
 | `Watches` | `Add`, `Application`, `Count`, `Delete`, `Item`, `Parent` |
-| `Window` | `Activate`, `ActivateNext`, `ActivatePrevious`, `ActiveCell`, `ActiveSheet`, `Application`, `Caption`, `Close`, `Index`, `NewWindow`, `Parent`, `PrintOut`, `PrintPreview`, `RangeSelection`, `SelectedSheets`, `Selection`, `Type`, `Visible`, `WindowNumber` |
+| `Window` | `Activate`, `ActivateNext`, `ActivatePrevious`, `ActiveCell`, `ActiveSheet`, `Application`, `Caption`, `Close`, `Index`, `NewWindow`, `Parent`, `PrintOut`, `PrintPreview`, `RangeSelection`, `SelectedSheets`, `Selection`, `Type`, `View`, `Visible`, `WindowNumber`, `Zoom` |
 | `Windows` | `Application`, `Count`, `Item`, `Parent` |
 | `Workbook` | `Activate`, `ActiveSheet`, `Application`, `BuiltinDocumentProperties`, `Calculate`, `Close`, `CodeName`, `CustomViews`, `ExportAsFixedFormat`, `FullName`, `IconSets`, `Name`, `Names`, `NewWindow`, `Parent`, `Path`, `PivotCaches`, `PrintOut`, `PrintPreview`, `Protect`, `ProtectStructure`, `Save`, `SaveAs`, `SaveCopyAs`, `Saved`, `Sheets`, `SlicerCaches`, `Styles`, `Unprotect`, `Windows`, `Worksheets` |
 | `Workbooks` | `Add`, `Application`, `Count`, `Item`, `Open`, `Parent` |
-| `Worksheet` | `Activate`, `Application`, `AutoFilter`, `AutoFilterMode`, `Cells`, `ChartObjects`, `CodeName`, `Columns`, `Comments`, `CommentsThreaded`, `Copy`, `Delete`, `EnableSelection`, `Evaluate`, `ExportAsFixedFormat`, `FilterMode`, `HPageBreaks`, `Hyperlinks`, `Index`, `ListObjects`, `Move`, `Name`, `Names`, `Outline`, `PageSetup`, `Parent`, `Paste`, `PivotTables`, `PrintOut`, `PrintPreview`, `Protect`, `ProtectContents`, `ProtectDrawingObjects`, `ProtectScenarios`, `Protection`, `ProtectionMode`, `Range`, `ResetAllPageBreaks`, `Rows`, `Scenarios`, `Select`, `Shapes`, `ShowAllData`, `Sort`, `Unprotect`, `UsedRange`, `VPageBreaks`, `Visible` |
+| `Worksheet` | `Activate`, `Application`, `AutoFilter`, `AutoFilterMode`, `Cells`, `ChartObjects`, `CodeName`, `Columns`, `Comments`, `CommentsThreaded`, `Copy`, `Delete`, `DisplayPageBreaks`, `EnableSelection`, `Evaluate`, `ExportAsFixedFormat`, `FilterMode`, `HPageBreaks`, `Hyperlinks`, `Index`, `ListObjects`, `Move`, `Name`, `Names`, `Outline`, `PageSetup`, `Parent`, `Paste`, `PivotTables`, `PrintOut`, `PrintPreview`, `Protect`, `ProtectContents`, `ProtectDrawingObjects`, `ProtectScenarios`, `Protection`, `ProtectionMode`, `Range`, `ResetAllPageBreaks`, `Rows`, `Scenarios`, `Select`, `Shapes`, `ShowAllData`, `Sort`, `Unprotect`, `UsedRange`, `VPageBreaks`, `Visible` |
 | `WorksheetFunction` | `Application`, `Parent` |
 | `Worksheets` | `Add`, `Application`, `Count`, `Item`, `Parent`, `PrintOut`, `PrintPreview` |
 

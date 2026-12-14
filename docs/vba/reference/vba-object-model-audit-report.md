@@ -6,9 +6,9 @@ Pinned source: MicrosoftDocs/VBA-Docs `b202c96d9d53896593b73d6fae57f5230601a5e3`
 
 ## Source coverage
 
-- `MISSING`: 2653
-- `OUT_OF_SCOPE_GRIDCRAFT`: 1114
-- `PARTIAL`: 1925
+- `MISSING`: 2652
+- `OUT_OF_SCOPE_GRIDCRAFT`: 1111
+- `PARTIAL`: 1929
 - `PLATFORM_SERVICE_NEEDED`: 21
 - `REFERENCE_ALIAS`: 283
 
@@ -2660,7 +2660,7 @@ Rows in `MISSING`, `PARTIAL`, `PLATFORM_SERVICE_NEEDED`, `LEGACY_REVIEW` or `REF
 | `PageSetup.PaperSize` | `api/Excel.PageSetup.PaperSize.md` | `PARTIAL` | `MEDIUM` | `ACCEPTED_REQUIRED_NATIVE` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `PageSetup.Parent` | `api/Excel.PageSetup.Parent.md` | `PARTIAL` | `MEDIUM` | `ACCEPTED_REQUIRED_NATIVE` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `PageSetup.PrintArea` | `api/Excel.PageSetup.PrintArea.md` | `PARTIAL` | `MEDIUM` | `ACCEPTED_REQUIRED_NATIVE` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
-| `PageSetup.PrintComments` | `api/Excel.PageSetup.PrintComments.md` | `OUT_OF_SCOPE_GRIDCRAFT` | `MEDIUM` | `OUT_OF_SCOPE_GRIDCRAFT` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
+| `PageSetup.PrintComments` | `api/Excel.PageSetup.PrintComments.md` | `PARTIAL` | `MEDIUM` | `IMPLEMENTED_NATIVE_PARTIAL` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `PageSetup.PrintErrors` | `api/Excel.PageSetup.PrintErrors.md` | `OUT_OF_SCOPE_GRIDCRAFT` | `MEDIUM` | `OUT_OF_SCOPE_GRIDCRAFT` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `PageSetup.PrintGridlines` | `api/Excel.PageSetup.PrintGridlines.md` | `PARTIAL` | `MEDIUM` | `ACCEPTED_REQUIRED_NATIVE` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `PageSetup.PrintHeadings` | `api/Excel.PageSetup.PrintHeadings.md` | `PARTIAL` | `MEDIUM` | `ACCEPTED_REQUIRED_NATIVE` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
@@ -4857,13 +4857,13 @@ Rows in `MISSING`, `PARTIAL`, `PLATFORM_SERVICE_NEEDED`, `LEGACY_REVIEW` or `REF
 | `Window.Type` | `api/Excel.Window.Type.md` | `PARTIAL` | `MEDIUM` | `ACCEPTED_REQUIRED_NATIVE` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `Window.UsableHeight` | `api/Excel.Window.UsableHeight.md` | `PLATFORM_SERVICE_NEEDED` | `MEDIUM` | `SERVICE_REQUIRED` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `Window.UsableWidth` | `api/Excel.Window.UsableWidth.md` | `PLATFORM_SERVICE_NEEDED` | `MEDIUM` | `SERVICE_REQUIRED` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
-| `Window.View` | `api/Excel.Window.View.md` | `OUT_OF_SCOPE_GRIDCRAFT` | `MEDIUM` | `OUT_OF_SCOPE_GRIDCRAFT` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
+| `Window.View` | `api/Excel.Window.View.md` | `PARTIAL` | `MEDIUM` | `ACCEPTED_REQUIRED_NATIVE` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `Window.Visible` | `api/Excel.Window.Visible.md` | `PARTIAL` | `MEDIUM` | `ACCEPTED_REQUIRED_NATIVE` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `Window.VisibleRange` | `api/Excel.Window.VisibleRange.md` | `PLATFORM_SERVICE_NEEDED` | `MEDIUM` | `SERVICE_REQUIRED` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `Window.Width` | `api/Excel.Window.Width.md` | `PLATFORM_SERVICE_NEEDED` | `MEDIUM` | `SERVICE_REQUIRED` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `Window.WindowNumber` | `api/Excel.Window.WindowNumber.md` | `PARTIAL` | `MEDIUM` | `ACCEPTED_REQUIRED_NATIVE` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `Window.WindowState` | `api/Excel.Window.WindowState.md` | `PLATFORM_SERVICE_NEEDED` | `MEDIUM` | `SERVICE_REQUIRED` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
-| `Window.Zoom` | `api/Excel.Window.Zoom.md` | `OUT_OF_SCOPE_GRIDCRAFT` | `MEDIUM` | `OUT_OF_SCOPE_GRIDCRAFT` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
+| `Window.Zoom` | `api/Excel.Window.Zoom.md` | `PARTIAL` | `MEDIUM` | `ACCEPTED_REQUIRED_NATIVE` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `Windows.Application` | `api/Excel.Windows.Application.md` | `PARTIAL` | `MEDIUM` | `ACCEPTED_REQUIRED_NATIVE` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `Windows.Arrange` | `api/Excel.Windows.Arrange.md` | `PLATFORM_SERVICE_NEEDED` | `MEDIUM` | `SERVICE_REQUIRED` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `Windows.BreakSideBySide` | `api/Excel.Windows.BreakSideBySide.md` | `OUT_OF_SCOPE_GRIDCRAFT` | `MEDIUM` | `OUT_OF_SCOPE_GRIDCRAFT` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
@@ -5173,7 +5173,7 @@ Rows in `MISSING`, `PARTIAL`, `PLATFORM_SERVICE_NEEDED`, `LEGACY_REVIEW` or `REF
 | `Worksheet.CustomProperties` | `api/Excel.Worksheet.CustomProperties.md` | `MISSING` | `HIGH` | `HIGH_REFERENCE_EXTENSION` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `Worksheet.Deactivate` | `api/Excel.Worksheet.Deactivate.md` | `OUT_OF_SCOPE_GRIDCRAFT` | `HIGH` | `OUT_OF_SCOPE_GRIDCRAFT` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `Worksheet.Delete` | `api/Excel.Worksheet.Delete.md` | `PARTIAL` | `HIGH` | `ACCEPTED_REQUIRED_NATIVE` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
-| `Worksheet.DisplayPageBreaks` | `api/Excel.Worksheet.DisplayPageBreaks.md` | `MISSING` | `HIGH` | `HIGH_REFERENCE_EXTENSION` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
+| `Worksheet.DisplayPageBreaks` | `api/Excel.Worksheet.DisplayPageBreaks.md` | `PARTIAL` | `HIGH` | `IMPLEMENTED_NATIVE_PARTIAL` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `Worksheet.DisplayRightToLeft` | `api/Excel.Worksheet.DisplayRightToLeft.md` | `MISSING` | `LOW` | `DEFERRED_LOW` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `Worksheet.EnableAutoFilter` | `api/Excel.Worksheet.EnableAutoFilter.md` | `MISSING` | `HIGH` | `HIGH_REFERENCE_EXTENSION` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |
 | `Worksheet.EnableCalculation` | `api/Excel.Worksheet.EnableCalculation.md` | `MISSING` | `HIGH` | `HIGH_REFERENCE_EXTENSION` | `SOURCE_EXTRACTED_WITH_PROVENANCE` |

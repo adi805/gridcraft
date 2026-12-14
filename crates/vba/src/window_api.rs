@@ -162,6 +162,13 @@ impl Bridge {
             s.execute("window.activate", json!({"window":w.id})).map_err(|e| failure(1004, e.to_string()))?;
             return Ok(Value::Empty);
         }
+        if matches!(m.as_str(), "view" | "zoom") {
+            // These are stored on the sheet. Never change another window's view by proxy.
+            if s.windows().iter().filter(|w| w.doc_uid == doc).count() != 1 {
+                return Err(failure(438, "independent window view settings are unavailable"));
+            }
+            return sheet_view(s, c, &m);
+        }
         if m == "visible" && c.kind == InvokeKind::Let {
             let a = arguments(c, &["Value"])?;
             let on = super::address::boolean(required(&a, 0)?)?;
@@ -214,6 +221,48 @@ impl Bridge {
         }
     }
 }
+fn sheet_view(s: &mut Session, c: &HostCall, member: &str) -> HostResult<Value> {
+    use gridcraft_model::SheetViewMode;
+    if reads(c) {
+        arguments(c, &[])?;
+        let d = s.doc().map_err(|e| failure(91, e.to_string()))?;
+        let sheet = d.wb.sheet(d.sheet_index()).ok_or_else(|| failure(91, "worksheet deleted"))?;
+        return Ok(Value::Long(if member == "zoom" {
+            i32::from(sheet.zoom)
+        } else {
+            match sheet.view {
+                SheetViewMode::Normal => 1,
+                SheetViewMode::PageBreakPreview => 2,
+                SheetViewMode::PageLayout => 3,
+            }
+        }));
+    }
+    if c.kind != InvokeKind::Let {
+        return Err(failure(438, "view setting requires Let"));
+    }
+    let args = arguments(c, &["Value"])?;
+    let value = required(&args, 0)?;
+    let (command, params) = if member == "view" {
+        let id = match numeric_index(value)? {
+            1 => "view.normal",
+            2 => "view.pageBreakPreview",
+            3 => "view.pageLayout",
+            _ => return Err(failure(1004, "unknown worksheet view")),
+        };
+        (id, json!({}))
+    } else if matches!(value, Value::Boolean(true)) {
+        ("view.zoomToSelection", json!({}))
+    } else {
+        let percent = numeric_index(value)?;
+        if !(10..=400).contains(&percent) {
+            return Err(failure(1004, "Zoom must be 10..400 or True"));
+        }
+        ("view.zoom", json!({"percent":percent}))
+    };
+    s.execute(command, params).map_err(|e| failure(1004, e.to_string()))?;
+    Ok(Value::Empty)
+}
+
 pub(crate) fn descriptors() -> Vec<super::MemberDescriptor> {
     use super::MemberAvailability::{Implemented as I, OutOfScope as O, ServiceRequired as S};
     [
@@ -242,7 +291,7 @@ pub(crate) fn descriptors() -> Vec<super::MemberDescriptor> {
         ("Window", "ActiveCell", "Property Get ActiveCell() As Range", I),
         ("Window", "Selection", "Property Get Selection() As Object", I),
         ("Window", "RangeSelection", "Property Get RangeSelection() As Range", I),
-        ("Window", "Zoom", "Property Zoom As Variant", O),
+        ("Window", "Zoom", "Property Zoom As Variant", I),
         ("Window", "FreezePanes", "Property FreezePanes As Boolean", O),
         ("Window", "Split", "Property Split As Boolean", O),
         ("Window", "Panes", "Property Get Panes() As Panes", O),
@@ -250,7 +299,7 @@ pub(crate) fn descriptors() -> Vec<super::MemberDescriptor> {
         ("Window", "ScrollColumn", "Property ScrollColumn As Long", O),
         ("Window", "DisplayGridlines", "Property DisplayGridlines As Boolean", O),
         ("Window", "DisplayHeadings", "Property DisplayHeadings As Boolean", O),
-        ("Window", "View", "Property View As XlWindowView", O),
+        ("Window", "View", "Property View As XlWindowView", I),
         ("Window", "VisibleRange", "Property Get VisibleRange() As Range", S),
         ("Window", "Width", "Property Width As Double", S),
         ("Window", "Height", "Property Height As Double", S),

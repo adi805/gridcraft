@@ -103,11 +103,14 @@
     {
       "id": "navigation_and_backend_refusals",
       "native_evidence": "crates/vba/src/objects.rs; crates/engine/src/cmd/edit; crates/model/src/sheet.rs",
-      "profile": "Existing Application.Goto with Scroll=False works on the active native window. Existing single-window Scroll=True retains its worksheet-saved top-left behavior. With two windows on the same workbook Scroll=True refuses before selection/history effects because native scroll storage is sheet-owned. Independent Window/Panes zoom, freeze/split, scrolling, display flags and display modes are out of scope until native per-window state exists. No substitute single Pane or inferred viewport is returned. Geometry, pixel transforms, VisibleRange and arrangement need a real window/viewport host service on both native and browser; headless never fabricates measurements. SheetViews and dialog/module/TreeviewControl graphs, ScrollArea restrictions, synchronized side-by-side state and Office Creator identity have no native backend. Caption assignment and native missing per-window activation events are unsupported.",
+      "profile": "Existing Application.Goto with Scroll=False works on the active native window. Existing single-window Scroll=True retains its worksheet-saved top-left behavior. With two windows on the same workbook Scroll=True refuses before selection/history effects because native scroll storage is sheet-owned. For a workbook with one window, View and Zoom use the current worksheet settings. Zoom=True uses native zoom to selection. Multiple windows refuse these properties because independent per-window state is unavailable. Independent Pane settings, scrolling and display flags remain unavailable. No substitute single Pane or inferred viewport is returned. Geometry, pixel transforms, VisibleRange and arrangement need a real window/viewport host service on both native and browser; headless never fabricates measurements. SheetViews and dialog/module/TreeviewControl graphs, ScrollArea restrictions, synchronized side-by-side state and Office Creator identity have no native backend. Caption assignment and native missing per-window activation events are unsupported.",
       "source_ids": [
-        "Application.Goto"
+        "Application.Goto",
+        "Window.View",
+        "Window.Zoom"
       ],
       "test_ids": [
+        "crates/vba/tests/windows.rs::sheet_view_commands_follow_the_receiver_and_keep_sheets_separate",
         "crates/vba/tests/windows.rs::headless_window_gaps_refuse_before_selection_or_sheet_view_mutation",
         "crates/vba/tests/ranges.rs::application_goto_records_replays_and_scrolls_native_history"
       ]

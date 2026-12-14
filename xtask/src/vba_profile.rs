@@ -46,7 +46,18 @@ pub(super) fn reconcile(root: &Path, rows: &mut [Value], descriptors: &BTreeMap<
     let pin = spec["tiny_vba_revision"].as_str().ok_or("dependency pin missing")?;
     let manifest = fs::read_to_string(root.join("crates/vba/Cargo.toml")).map_err(|e| e.to_string())?;
     let dependencies = manifest.lines().filter(|line| line.contains("git = \"https://github.com/matt123p/tiny-vba.git\"")).collect::<Vec<_>>();
-    if dependencies.is_empty() || dependencies.iter().any(|line| !line.contains(&format!("rev = \"{pin}\""))) {
+    let lock = fs::read_to_string(root.join("Cargo.lock")).map_err(|e| e.to_string())?;
+    let tag = spec["tiny_vba_tag"].as_str().ok_or("dependency tag missing")?;
+    let source = format!("git+https://github.com/matt123p/tiny-vba.git?tag={tag}#{pin}");
+    let locked = lock
+        .lines()
+        .filter_map(|line| line.strip_prefix("source = \"")?.strip_suffix('"'))
+        .filter(|s| s.starts_with("git+https://github.com/matt123p/tiny-vba.git"))
+        .collect::<BTreeSet<_>>();
+    if dependencies.is_empty()
+        || dependencies.iter().any(|line| !line.contains(&format!("tag = \"{tag}\"")))
+        || locked != BTreeSet::from([source.as_str()])
+    {
         return Err("tiny-vba revision does not match profile sign-off".into());
     }
     let expected_ledgers = std::iter::once("docs/vba/reference/vba-object-model-high-acceptance.json".to_owned())
@@ -503,7 +514,7 @@ mod tests {
     use serde_json::{Value, json};
     use std::{collections::BTreeMap, fs};
     fn descriptors() -> BTreeMap<(String, String), gridcraft_vba::MemberDescriptor> {
-        gridcraft_vba::member_descriptors().into_iter().map(|d| ((fold(d.owner), fold(d.name)), d)).collect()
+        gridcraft_vba::reference_member_descriptors().into_iter().map(|d| ((fold(d.owner), fold(d.name)), d)).collect()
     }
     fn spec() -> Value {
         serde_json::from_slice(&fs::read(crate::root().join("docs/vba/reference/vba-object-model-om20-acceptance.json")).unwrap()).unwrap()

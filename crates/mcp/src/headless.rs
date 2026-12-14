@@ -1,19 +1,24 @@
 //! An in-process engine session that answers the engine-level control-channel methods itself.
 
-use gridcraft_engine::{Session, Target};
+use std::sync::Arc;
+
+use gridcraft_engine::{
+    Session, Target,
+    file_access::{self, AutomationRoots},
+};
 use serde_json::{Value, json};
 
 use crate::backend::Backend;
 
 /// Error for methods that need a window.
-pub(crate) const NO_UI: &str = "no UI in headless mode: start the app with `gridcraft --control 7979` and run the MCP server \
-with `gridcraft-cli mcp --connect 7979`";
+pub(crate) const NO_UI: &str = "no window in this session: open GridCraft with AI agents on (ArtCraft Launcher › Settings › AI agents) and run `gridcraft-cli mcp` without --headless";
 
 /// Headless backend: a [`Session`] with one blank workbook to start with.
 pub struct Headless {
     pub session: Session,
     #[cfg(feature = "vba")]
     vba: gridcraft_vba::HeadlessVba,
+    roots: Option<Arc<AutomationRoots>>,
 }
 
 impl Default for Headless {
@@ -34,21 +39,29 @@ impl Headless {
     pub fn with_session(session: Session) -> Self {
         Self {
             session,
+            roots: None,
             #[cfg(feature = "vba")]
             vba: gridcraft_vba::HeadlessVba::default(),
         }
+    }
+
+    /// Apply read/write roots to every command, including generic and nested dispatch.
+    pub fn with_automation_roots(mut self, roots: Option<Arc<AutomationRoots>>) -> Self {
+        self.roots = roots;
+        self
     }
 
     /// Execute a command in this session, including any configured workbook extensions.
     pub fn execute(&mut self, target: Target, id: &str, params: Value) -> Result<Value, String> {
         #[cfg(feature = "vba")]
         if id.starts_with("vba.") {
-            let result = self.session.with_target(target, |session| self.vba.execute(session, id, &params));
+            let result =
+                file_access::confine(self.roots.as_ref(), || self.session.with_target(target, |session| self.vba.execute(session, id, &params)));
             self.session.take_ui_requests();
             return result.map_err(|error| error.to_string())?.map_err(|error| error.to_string());
         }
         // Programmatic calls never open dialogs; anything a command queued for a UI is dropped.
-        self.session.execute_headless_in(target, id, params).map_err(|e| e.to_string())
+        file_access::confine(self.roots.as_ref(), || self.session.execute_headless_in(target, id, params)).map_err(|e| e.to_string())
     }
 
     pub fn command_info(&self) -> Vec<gridcraft_engine::cmd::CommandInfo> {
@@ -81,6 +94,7 @@ impl Backend for Headless {
         let params = if params.is_null() { json!({}) } else { params };
         match method {
             "ping" => Ok(json!("pong")),
+            crate::agents::FOLDERS_METHOD => Ok(crate::agents::folders_answer(self.roots.as_deref())),
             "engine.execute" => {
                 let id = params.get("command").and_then(Value::as_str).ok_or("engine.execute: missing `command`")?.to_string();
                 let p = params.get("params").cloned().unwrap_or_else(|| json!({}));
@@ -118,6 +132,13 @@ impl Backend for Headless {
     }
 
     fn describe(&self) -> String {
-        "headless (in-process engine, no window)".to_string()
+        match &self.roots {
+            None => "headless (in-process engine, no window; unrestricted filesystem)".to_string(),
+            Some(roots) => format!(
+                "headless (read root: {}; write root: {})",
+                roots.read_root().map(|p| p.display().to_string()).unwrap_or_else(|| "none".into()),
+                roots.write_root().map(|p| p.display().to_string()).unwrap_or_else(|| "none".into())
+            ),
+        }
     }
 }

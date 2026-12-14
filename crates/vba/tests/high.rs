@@ -596,6 +596,9 @@ End Sub
 fn inactive_outline_and_subtotals_use_the_native_owner_and_planner() -> R {
     let mut s = session();
     s.execute("range.setValues", json!({"range":"A1:B4","values":[["Group","Amount"],["a",1],["a",2],["b",3]]}))?;
+    let caption_plan = s.preview_data_mutation("data.subtotal", &json!({"range":"A1:B4","groupBy":"A","columns":["A"]}))?;
+    assert_eq!(caption_plan, Some((0, gridcraft_engine::core::RangeRef::parse("A1:C7").ok_or("range")?)));
+    assert!(s.preview_data_mutation("data.subtotal", &json!({"range":"A1:XFD4","groupBy":"A","columns":["A"]})).is_err());
     let plan = s.preview_data_mutation("data.subtotal", &json!({"range":"A1:B4","groupBy":"A","columns":["B"]}))?;
     assert_eq!(plan, Some((0, gridcraft_engine::core::RangeRef::parse("A1:B7").ok_or("range")?)));
     s.execute("home.insertSheet", json!({"name":"Other"}))?;
@@ -744,6 +747,98 @@ End Sub
     )?;
     for a in ["J2", "J4", "J6"] {
         assert_eq!(value(&s, a), CellValue::Number(91.0), "{a}");
+    }
+    Ok(())
+}
+
+#[cfg_attr(all(target_arch = "wasm32", target_os = "unknown"), wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(all(target_arch = "wasm32", target_os = "unknown")), test)]
+fn live_function_catalogue_dispatches_blank_references_arrays_and_dotted_names() -> R {
+    let mut s = session();
+    run(
+        &mut s,
+        r#"Option Explicit
+Sub Main()
+Dim f As Excel.WorksheetFunction
+Dim v As Variant
+Set f = Application.WorksheetFunction
+Range("A1").Value2 = 0
+Range("A2").Value2 = 5
+Range("B1").Value2 = 11
+Range("B2").Value2 = 22
+Range("C1").Value2 = f.XLookup(Range("D1"), Range("A1:A2"), Range("B1:B2"), 99)
+Range("C9").Value2 = Evaluate("0.1+0.2-0.3")
+Range("C8").Value2 = Application.XLookup(, Range("A1:A2"), Range("B1:B2"), 99)
+Range("C2").Value2 = Application.XMatch(Range("D1"), Range("A1:A3"))
+Range("C3").Value2 = IsError(Application.XMatch(Range("D1"), Range("A1:A2")))
+Range("C4").Value2 = f.Binom_Dist_Range(3, 0.5, 1, 2)
+Range("C5").Value2 = Application.T_Inv_2T(0.5, 1)
+v = f.TrimRange(Range("A1:B4"))
+Range("E1:F2").Value2 = v
+Range("C6").Value2 = Application.Evaluate("SUM(MAP({2,3},LAMBDA(x,x*x)))")
+On Error Resume Next
+v = f.XMatch(Range("D1"), Range("A1:A2"))
+Range("C7").Value2 = Err.Number
+End Sub"#,
+    )?;
+    for (addr, n) in
+        [("C1", 99.), ("C2", 3.), ("C4", 0.75), ("E2", 5.), ("F1", 11.), ("F2", 22.), ("C6", 13.), ("C7", 1004.), ("C8", 11.), ("C9", 0.)]
+    {
+        assert_eq!(value(&s, addr), CellValue::Number(n), "{addr}");
+    }
+    assert_eq!(value(&s, "C3"), CellValue::Bool(true));
+    assert!(matches!(value(&s,"C5"),CellValue::Number(x) if (x-1.0).abs()<1e-10));
+    Ok(())
+}
+
+#[cfg_attr(all(target_arch = "wasm32", target_os = "unknown"), wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(all(target_arch = "wasm32", target_os = "unknown")), test)]
+fn markdown_uses_the_requested_range_without_changing_selection() -> R {
+    let mut s = session();
+    run(
+        &mut s,
+        r#"Sub Main()
+Range("B2").Value2 = "Label"
+Range("B3").Value2 = "A|B"
+Range("D1").Value2 = Range("B2:B3").CopyMarkdown()
+End Sub"#,
+    )?;
+    assert_eq!(value(&s, "D1"), CellValue::text("| Label |\n| --- |\n| A\\|B |\n"));
+    assert_eq!(s.doc()?.selection.active, CellRef::new(0, 0));
+    Ok(())
+}
+
+#[cfg_attr(all(target_arch = "wasm32", target_os = "unknown"), wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(all(target_arch = "wasm32", target_os = "unknown")), test)]
+fn every_catalogued_worksheet_member_reaches_the_calculator_from_vba() -> R {
+    // Exercise the parser and actual host dispatch, including names that are VBA
+    // keywords. With no inputs we expect either a value, a calculator error or
+    // an arity error. A missing member (438) must never pass as a formula error.
+    let names = gridcraft_vba::catalog()
+        .into_iter()
+        .filter(|m| m.owner == "WorksheetFunction" && m.supported && m.signature.starts_with("Function "))
+        .map(|m| m.name)
+        .collect::<Vec<_>>();
+    for batch in names.chunks(40) {
+        let mut s = session();
+        let mut source = String::from("Option Explicit\nSub Main()\nDim v As Variant\nOn Error Resume Next\n");
+        let mut calls = Vec::new();
+        for name in batch {
+            for owner in ["WorksheetFunction", "Application"] {
+                if owner == "Application" && matches!(name.to_ascii_uppercase().as_str(), "ROWS" | "COLUMNS" | "SHEETS") {
+                    continue;
+                }
+                let call = format!("{owner}.{name}()");
+                calls.push(call.clone());
+                source.push_str(&format!("Err.Clear\nv = {call}\nRange(\"A{}\").Value2 = Err.Number\n", calls.len()));
+            }
+        }
+        source.push_str("End Sub\n");
+        run(&mut s, &source)?;
+        for (i, call) in calls.iter().enumerate() {
+            let result = value(&s, &format!("A{}", i + 1));
+            assert!(matches!(result, CellValue::Number(0.0 | 450.0 | 1004.0)), "{call}: {result:?}");
+        }
     }
     Ok(())
 }

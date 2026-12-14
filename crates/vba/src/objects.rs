@@ -669,6 +669,15 @@ impl Bridge {
                 _ => Err(failure(438, format!("Areas.{} is not a supported member", call.member))),
             },
             Object::Range(sheet, range) => match member.as_str() {
+                "copymarkdown" if read_kind(call.kind) => {
+                    arguments(&call, &[])?;
+                    let rect = range.rectangle()?;
+                    values::dimensions(rect)?;
+                    let result = session
+                        .execute("edit.copyMarkdown", serde_json::json!({"sheet":sheet,"range":rect.a1()}))
+                        .map_err(|e| failure(1004, e.to_string()))?;
+                    values::vba_text(result["text"].as_str().ok_or_else(|| failure(1004, "missing Markdown result"))?)
+                }
                 "select" if call.kind == InvokeKind::Call => self.select_range(session, sheet, &range, &call),
                 "activate" if call.kind == InvokeKind::Call => self.activate_range(session, sheet, &range, &call),
                 "copy" if call.kind == InvokeKind::Call => self.copy_range(session, sheet, &range, &call),

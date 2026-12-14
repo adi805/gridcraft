@@ -188,10 +188,10 @@ impl Bridge {
             return Err(failure(438, "WorksheetFunction is read-only"));
         }
         let name = function_name(&call.member).ok_or_else(|| failure(438, "function is not registered in GridCraft"))?;
-        if call.arguments.len() > 30 {
+        if call.arguments.len() > MAX_FUNCTION_ARGS {
             return Err(failure(450, "WorksheetFunction accepts at most 30 arguments"));
         }
-        let names = (1..=30).map(|i| format!("Arg{i}")).collect::<Vec<_>>();
+        let names = (1..=MAX_FUNCTION_ARGS).map(|i| format!("Arg{i}")).collect::<Vec<_>>();
         let mut args = arguments(call, &names.iter().map(String::as_str).collect::<Vec<_>>())?;
         while args.last().is_some_and(absent) {
             args.pop();
@@ -646,6 +646,59 @@ fn localize_r1c1(text: &str, locale: formula::FormulaLocale) -> HostResult<Strin
     }
     out.push_str(text.get(end..).ok_or_else(|| failure(1004, "invalid formula span"))?);
     Ok(out)
+}
+
+const MAX_FUNCTION_ARGS: usize = 30;
+
+// The calculator also includes formula syntax that requires unevaluated names or
+// lambdas, and placeholder implementations for external services. Neither is a
+// callable VBA value function. Evaluate remains available for formula syntax.
+fn value_function(name: &str) -> bool {
+    !matches!(name, "LET" | "LAMBDA" | "ISOMITTED" | "MAP" | "REDUCE" | "SCAN" | "BYROW" | "BYCOL" | "MAKEARRAY" | "WEBSERVICE" | "FILTERXML" | "RTD")
+        && !gridcraft_engine::functions::lookup(name).is_some_and(|f| f.category == gridcraft_engine::functions::Category::Cube)
+}
+
+fn calculator_signatures() -> Vec<(String, String)> {
+    use gridcraft_engine::functions::{lookup, params::Params};
+    gridcraft_engine::cmd::formulas::function_list()
+        .into_iter()
+        .filter_map(|entry| {
+            let name = entry["name"].as_str()?;
+            if !value_function(name) || !gridcraft_engine::calc::is_known_function(name) {
+                return None;
+            }
+            let (min, max) = if let Some(spec) = lookup(name) {
+                (spec.min_args, spec.max_args)
+            } else {
+                let params = Params::parse(entry["signature"].as_str()?);
+                (params.params.iter().filter(|p| !p.optional).count(), if params.repeat.is_some() { MAX_FUNCTION_ARGS } else { params.params.len() })
+            };
+            let member = name.replace('.', "_");
+            let args = (1..=max.min(MAX_FUNCTION_ARGS))
+                .map(|i| {
+                    let optional = if i > min { "Optional " } else { "" };
+                    format!("{optional}Arg{i} As Variant")
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            let signature = format!("Function {member}({args}) As Variant");
+            Some((member, signature))
+        })
+        .collect()
+}
+
+pub(super) fn extend_members(members: &mut Vec<super::MemberDescriptor>) {
+    // Only registry strings live for the life of the process, never caller input.
+    static FUNCTIONS: std::sync::LazyLock<Vec<(String, String)>> = std::sync::LazyLock::new(calculator_signatures);
+    let mut used = members.iter().map(|m| (m.owner, m.name.to_ascii_uppercase())).collect::<std::collections::BTreeSet<_>>();
+    for (name, signature) in FUNCTIONS.iter() {
+        for owner in ["WorksheetFunction", "Application"] {
+            // Native properties such as Application.Rows take precedence in dispatch.
+            if used.insert((owner, name.clone())) {
+                members.push(descriptor(owner, name, signature));
+            }
+        }
+    }
 }
 
 // One generic proxy supplies these documented entry names; registry lookup gates eligibility.

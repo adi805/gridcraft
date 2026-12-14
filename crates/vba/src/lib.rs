@@ -932,8 +932,21 @@ pub fn reference_metadata() -> Result<serde_json::Value> {
     })).collect::<Vec<_>>()))
 }
 
+/// The pinned Excel reference and the live calculator have different name sets.
+/// Keep the reference inventory reproducible while exposing both to IDE and compatibility clients.
 pub fn member_descriptors() -> Vec<MemberDescriptor> {
+    static MEMBERS: std::sync::LazyLock<Vec<MemberDescriptor>> = std::sync::LazyLock::new(|| {
+        let mut members = reference_member_descriptors();
+        formula_api::extend_members(&mut members);
+        members
+    });
+    MEMBERS.clone()
+}
+
+/// Explicit declarations checked against the pinned VBA reference by xtask.
+pub fn reference_member_descriptors() -> Vec<MemberDescriptor> {
     [
+        ("Range", "CopyMarkdown", "Function CopyMarkdown() As String"),
         ("Application", "Workbooks", "Property Get Workbooks() As Workbooks"),
         ("Application", "Name", "Property Get Name() As String"),
         ("Application", "Version", "Property Get Version() As String"),

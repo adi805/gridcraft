@@ -20,7 +20,15 @@ fn rr(a: &str) -> RangeRef {
 fn sample() -> Workbook {
     let mut wb = Workbook::new();
     wb.date_system = DateSystem::D1904;
-    wb.calc = CalcSettings { mode: CalcMode::Manual, iterative: true, max_iterations: 42, max_change: 0.5, precision_as_displayed: true, r1c1: true };
+    wb.calc = CalcSettings {
+        mode: CalcMode::Manual,
+        iterative: true,
+        max_iterations: 42,
+        max_change: 0.5,
+        precision_as_displayed: true,
+        r1c1: true,
+        indirect_reference_syntax: None,
+    };
     wb.protected_structure = true;
     wb.structure_password = Some(gridcraft_model::PasswordHash::new_sha512("s3cret", b"0123456789abcdef"));
     wb.write_reservation = Some(gridcraft_model::WriteReservation {
@@ -247,6 +255,7 @@ fn sample() -> Workbook {
             visible: false,
             dates: vec![],
             note_box: None,
+            preserved_note_text: None,
         },
     );
     s.comments.insert(
@@ -260,6 +269,7 @@ fn sample() -> Workbook {
             visible: true,
             dates: vec![],
             note_box: None,
+            preserved_note_text: None,
         },
     );
     s.comments.insert(
@@ -273,6 +283,7 @@ fn sample() -> Workbook {
             visible: false,
             dates: vec!["2026-10-11T09:30:00.00".into(), String::new(), "2026-10-11T10:15:00.00".into()],
             note_box: None,
+            preserved_note_text: None,
         },
     );
     s.comments.insert(
@@ -286,6 +297,7 @@ fn sample() -> Workbook {
             visible: false,
             dates: vec![],
             note_box: None,
+            preserved_note_text: None,
         },
     );
     s.autofilter = Some(AutoFilter {
@@ -331,7 +343,9 @@ fn sample() -> Workbook {
         hf_scale_with_doc: false,
         hf_align_with_margins: true,
         page_order: PageOrder::OverThenDown,
+        excluded: false,
         first_page_number: Some(7),
+        note_print_mode: None,
     };
     s.sparklines.push(Sparkline { cell: at("J2"), source: "B2:B3".into(), kind: SparklineKind::WinLoss, color: Color::Rgb(0x112233), markers: true });
     s.tables.push(Table {
@@ -349,6 +363,7 @@ fn sample() -> Workbook {
                 totals_label: Some("Total".into()),
                 formula: None,
                 unique_name: None,
+                query_field_id: None,
                 xml: None,
             },
             TableColumn {
@@ -358,6 +373,17 @@ fn sample() -> Workbook {
                 totals_label: None,
                 formula: None,
                 unique_name: None,
+                query_field_id: None,
+                xml: None,
+            },
+            TableColumn {
+                identity: Default::default(),
+                name: "Amount".into(),
+                totals: TotalsFn::Sum,
+                totals_label: None,
+                formula: None,
+                unique_name: None,
+                query_field_id: None,
                 xml: None,
             },
             TableColumn {
@@ -367,6 +393,7 @@ fn sample() -> Workbook {
                 totals_label: Some("SUM(R2:R4)".into()),
                 formula: Some("Q2*0.1".into()),
                 unique_name: None,
+                query_field_id: None,
                 xml: None,
             },
         ],
@@ -382,6 +409,7 @@ fn sample() -> Workbook {
         ],
         table_type: None,
         connection_id: None,
+        query_table: None,
     });
     let png = b"\x89PNG\r\n\x1a\n0000IHDRfake".to_vec();
     s.images.push(Image {
@@ -515,6 +543,7 @@ fn sample() -> Workbook {
     });
     s.charts.push(combo);
     s.charts.push(Chart { kind: ChartKind::Waterfall, legend: LegendPos::None, title: None, ..base_chart.clone() });
+    s.charts.push(Chart { kind: ChartKind::Pareto, ..base_chart.clone() });
     let mut doughnut = Chart { kind: ChartKind::Doughnut, hole_size: 25, first_slice_angle: 180, legend: LegendPos::Right, ..base_chart.clone() };
     doughnut.series.push(base_chart.series[0].clone());
     s.charts.push(doughnut);
@@ -537,6 +566,7 @@ fn sample() -> Workbook {
             visible: false,
             dates: vec![],
             note_box: None,
+            preserved_note_text: None,
         },
     );
     wb.sheets.push(Arc::new(s3));
@@ -815,6 +845,34 @@ fn iterative_calculation_settings_roundtrip() {
 }
 
 #[test]
+fn xlsx_import_warns_when_iteration_limits_change() {
+    let cases: [(&str, u32, f64, &[&str]); 5] = [
+        (r#"iterateCount="1" iterateDelta="0""#, 1, 0.0, &[]),
+        (r#"iterateCount="32767" iterateDelta="0.25""#, CalcSettings::MAX_ITERATIONS, 0.25, &[]),
+        (
+            r#"iterateCount="0" iterateDelta="-2""#,
+            1,
+            2.0,
+            &["Maximum Iterations changed from 0 to 1 on import.", "Maximum Change changed from -2 to 2 on import."],
+        ),
+        (
+            r#"iterateCount="32768" iterateDelta="NaN""#,
+            CalcSettings::MAX_ITERATIONS,
+            CalcSettings::DEFAULT_CHANGE,
+            &["Maximum Iterations changed from 32768 to 32767 on import."],
+        ),
+        (r#"iterateCount="true" iterateDelta="oops""#, CalcSettings::DEFAULT_ITERATIONS, CalcSettings::DEFAULT_CHANGE, &[]),
+    ];
+    for (attrs, iterations, change, warnings) in cases {
+        let bytes = super::minimal("<sheetData/>", &[], "", &format!("<calcPr {attrs}/>"));
+        let (wb, report) = read_xlsx(&bytes).unwrap();
+        assert_eq!((wb.calc.max_iterations, wb.calc.max_change), (iterations, change), "{attrs}");
+        let actual: Vec<_> = report.warnings.iter().map(String::as_str).filter(|w| w.starts_with("Maximum ")).collect();
+        assert_eq!(actual.as_slice(), warnings, "{attrs}");
+    }
+}
+
+#[test]
 fn show_objects_roundtrip() {
     let saved = |wb: &Workbook| {
         let bytes = write_xlsx(wb).unwrap();
@@ -922,6 +980,7 @@ fn cell_text_carriage_returns_survive_xlsx_roundtrip() {
             visible: false,
             dates: vec![],
             note_box: None,
+            preserved_note_text: None,
         },
     );
 
@@ -964,6 +1023,7 @@ fn writing_repairs_invalid_models() {
                 totals_label: None,
                 formula: None,
                 unique_name: None,
+                query_field_id: None,
                 xml: None,
             },
             TableColumn {
@@ -973,6 +1033,7 @@ fn writing_repairs_invalid_models() {
                 totals_label: None,
                 formula: None,
                 unique_name: None,
+                query_field_id: None,
                 xml: None,
             },
         ],
@@ -985,6 +1046,7 @@ fn writing_repairs_invalid_models() {
         filter: vec![],
         table_type: None,
         connection_id: None,
+        query_table: None,
     });
     s.cells.set(at("B2"), Cell { value: Value::Number(1.0), formula: None, style: StyleId(9999), py: None });
     let (back, _) = read_xlsx(&write_xlsx(&wb).unwrap()).unwrap();
@@ -1569,6 +1631,7 @@ fn bad_comment_dates_are_left_out() {
         visible: false,
         dates: vec!["\"/><evil".into()],
         note_box: None,
+        preserved_note_text: None,
     };
     s.comments.insert(at("A1"), c);
     let (back, _) = read_xlsx(&write_xlsx(&wb).unwrap()).unwrap();
@@ -1599,6 +1662,76 @@ fn scroll_position_round_trips_with_and_without_frozen_panes() {
     wb.sheet_mut(0).unwrap().view_top_left = at("A1");
     let (xml, _) = sheet1_xml(&write_xlsx(&wb).unwrap());
     assert!(xml.contains(r#"topLeftCell="A2""#), "{xml}");
+}
+
+#[test]
+fn unfrozen_split_panes_survive_xlsx_save() {
+    for state in [r#" state="split""#, ""] {
+        let input = super::minimal(
+            &format!(
+                r#"<sheetViews><sheetView workbookViewId="0"><pane xSplit="2400" ySplit="1800" topLeftCell="D7" activePane="bottomRight"{state}/><selection pane="bottomRight" activeCell="E8" sqref="E8"/></sheetView></sheetViews><sheetData/>"#
+            ),
+            &[],
+            "",
+            "",
+        );
+        let (mut wb, _) = read_xlsx(&input).unwrap();
+        let sheet = wb.sheet_mut(0).unwrap();
+        assert_eq!(sheet.freeze, None);
+        assert_eq!(sheet.view_active, at("E8"));
+        sheet.set_value(at("A1"), Value::Number(42.0));
+
+        let output = write_xlsx(&wb).unwrap();
+        let mut package = Package::open(&output).unwrap();
+        let root = package.read_xml("xl/worksheets/sheet1.xml").unwrap().unwrap();
+        let view = root.child("sheetViews").unwrap().child("sheetView").unwrap();
+        let pane = view.child("pane").expect("the imported split pane must survive save");
+        assert_eq!(pane.attr("state"), Some("split"));
+        assert_eq!(pane.attr_f64("xSplit"), Some(2400.0));
+        assert_eq!(pane.attr_f64("ySplit"), Some(1800.0));
+        assert_eq!(pane.attr("topLeftCell"), Some("D7"));
+        assert_eq!(pane.attr("activePane"), Some("bottomRight"));
+        let selection = view.child("selection").unwrap();
+        assert_eq!(selection.attr("pane"), Some("bottomRight"));
+        assert_eq!(selection.attr("activeCell"), Some("E8"));
+
+        let (mut reopened, _) = read_xlsx(&output).unwrap();
+        let sheet = reopened.sheet_mut(0).unwrap();
+        assert_eq!(sheet.cell(at("A1")).unwrap().value, Value::Number(42.0));
+        sheet.set_frozen_panes(Some((1, 0)));
+        let (frozen, _) = sheet1_xml(&write_xlsx(&reopened).unwrap());
+        assert!(frozen.contains(r#"state="frozen""#), "{frozen}");
+        reopened.sheet_mut(0).unwrap().set_frozen_panes(None);
+        let (unfrozen, _) = sheet1_xml(&write_xlsx(&reopened).unwrap());
+        assert!(!unfrozen.contains("<pane "), "{unfrozen}");
+    }
+}
+
+#[test]
+fn split_pane_uses_the_top_left_selection_when_pane_names_are_omitted() {
+    let named_pane = r#" activePane="topLeft""#;
+    let named_selection = r#"<selection pane="topLeft" activeCell="A2" sqref="A2"/>"#;
+    let unnamed_selection = r#"<selection activeCell="A2" sqref="A2"/>"#;
+    for (active_pane, top_left_selection, expected_cell) in [("", named_selection, "A2"), (named_pane, unnamed_selection, "A2"), ("", "", "A1")] {
+        let input = super::minimal(
+            &format!(
+                r#"<sheetViews><sheetView workbookViewId="0"><pane xSplit="2400" ySplit="1800"{active_pane}/>{top_left_selection}<selection pane="bottomRight" activeCell="E8" sqref="E8"/></sheetView></sheetViews><sheetData/>"#
+            ),
+            &[],
+            "",
+            "",
+        );
+        let (wb, _) = read_xlsx(&input).unwrap();
+        assert_eq!(wb.sheet(0).unwrap().view_active, at(expected_cell));
+
+        let output = write_xlsx(&wb).unwrap();
+        let mut package = Package::open(&output).unwrap();
+        let root = package.read_xml("xl/worksheets/sheet1.xml").unwrap().unwrap();
+        let view = root.child("sheetViews").unwrap().child("sheetView").unwrap();
+        let selection = view.child("selection").unwrap();
+        assert_eq!(selection.attr("pane").unwrap_or("topLeft"), "topLeft");
+        assert_eq!(selection.attr("activeCell"), Some(expected_cell));
+    }
 }
 
 /// Excel stores LET/LAMBDA parameters as `_xlpm.name`; the model shows bare names.
@@ -1639,6 +1772,7 @@ fn table_newline_column_and_backslash_name_survive() {
         totals_label: None,
         formula: None,
         unique_name: None,
+        query_field_id: None,
         xml: None,
     };
     s.tables.push(Table {
@@ -1658,6 +1792,7 @@ fn table_newline_column_and_backslash_name_survive() {
         filter: vec![],
         table_type: None,
         connection_id: None,
+        query_table: None,
     });
     s.cells.set(at("D1"), Cell::formula(Formula::new("COUNTA(\\_Prime.1[Name])")));
     let (back, _) = read_xlsx(&write_xlsx(&wb).unwrap()).unwrap();
@@ -1680,6 +1815,7 @@ fn hidden_total_row_keeps_its_calculations() {
         totals_label: label.map(str::to_string),
         formula: None,
         unique_name: None,
+        query_field_id: None,
         xml: None,
     };
     let mut wb = Workbook::new();
@@ -1705,6 +1841,7 @@ fn hidden_total_row_keeps_its_calculations() {
         filter: vec![],
         table_type: None,
         connection_id: None,
+        query_table: None,
     });
     let bytes = write_xlsx(&wb).unwrap();
     let mut xml = String::new();
@@ -1762,6 +1899,7 @@ fn header_and_totals_table_without_data_row_survives() {
                 totals_label: Some("Total".into()),
                 formula: None,
                 unique_name: None,
+                query_field_id: None,
                 xml: None,
             },
             TableColumn {
@@ -1771,6 +1909,7 @@ fn header_and_totals_table_without_data_row_survives() {
                 totals_label: None,
                 formula: None,
                 unique_name: None,
+                query_field_id: None,
                 xml: None,
             },
         ],
@@ -1783,6 +1922,7 @@ fn header_and_totals_table_without_data_row_survives() {
         filter: vec![],
         table_type: None,
         connection_id: None,
+        query_table: None,
     });
     let (back, report) = read_xlsx(&write_xlsx(&wb).unwrap()).unwrap();
     assert!(report.warnings.is_empty(), "{:?}", report.warnings);
@@ -2004,9 +2144,8 @@ fn doc_props_keep_boundary_whitespace() {
 }
 
 /// Japanese paper sizes survive an XLSX save and reopen. IDs 12/13 are the JIS B4/B5; the
-/// Japanese postcards and envelopes have their own IDs, and `B4 (ISO)` keeps ISO B4. The ISO B5/B6
-/// names only exist in the engine: ECMA-376 has no `paperSize` id for them (only ISO B4), so they
-/// are not part of the round-trip.
+/// Japanese postcards and envelopes have their own IDs, `B4 (ISO)` keeps ISO B4 and A2 is 66.
+/// Papers without a `paperSize` id round-trip through custom dimensions.
 #[test]
 fn japanese_paper_sizes_round_trip() {
     for paper in [
@@ -2014,6 +2153,10 @@ fn japanese_paper_sizes_round_trip() {
         "B5",
         "B6",
         "B4 (ISO)",
+        "A2",
+        "A1",
+        "A0",
+        "B6 (ISO)",
         "A6",
         "Japanese Postcard",
         "Japanese Double Postcard",
@@ -2079,6 +2222,7 @@ fn a_table_filter_criteria_survive_a_round_trip() {
             totals_label: None,
             formula: None,
             unique_name: None,
+            query_field_id: None,
             xml: None,
         }],
         style: "TableStyleMedium2".into(),
@@ -2090,6 +2234,7 @@ fn a_table_filter_criteria_survive_a_round_trip() {
         filter: vec![],
         table_type: None,
         connection_id: None,
+        query_table: None,
     });
     // The dropdown of a table's header cell installs the sheet AutoFilter over the table's
     // range, and `data.filterBy` stores its criteria there.
@@ -2126,6 +2271,7 @@ fn a_partial_sheet_filter_is_not_folded_into_a_table() {
         totals_label: None,
         formula: None,
         unique_name: None,
+        query_field_id: None,
         xml: None,
     };
     s.tables.push(Table {
@@ -2145,6 +2291,7 @@ fn a_partial_sheet_filter_is_not_folded_into_a_table() {
         filter: vec![],
         table_type: None,
         connection_id: None,
+        query_table: None,
     });
     s.autofilter = Some(AutoFilter {
         range: rr("B1:B3"),
@@ -2505,6 +2652,7 @@ fn issue_778_xlsx_xml_import_save_reopen_roundtrip() {
             visible: true,
             dates: vec![],
             note_box: None,
+            preserved_note_text: None,
         },
     );
     s.shapes.push(Shape {

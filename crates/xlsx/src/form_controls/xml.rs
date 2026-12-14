@@ -106,7 +106,7 @@ fn namespace(value: ResolveResult<'_>) -> Result<String, IoError> {
     match value {
         ResolveResult::Unbound => Ok(String::new()),
         ResolveResult::Bound(ns) => {
-            let text = std::str::from_utf8(ns.as_ref()).map_err(|_| bad("invalid XML namespace"))?;
+            let text = ns.as_ref();
             if text.len() > MAX_FIELD {
                 return Err(limited("native control namespace"));
             }
@@ -143,7 +143,7 @@ pub(super) fn parse(bytes: &[u8], budget: &mut Budget) -> Result<Node, IoError> 
                 }
                 let (ns, local) = reader.resolver().resolve_element(e.name());
                 let ns = budget.string(&namespace(ns)?)?;
-                let name = budget.string(std::str::from_utf8(local.as_ref()).map_err(|_| bad("invalid XML name"))?)?;
+                let name = budget.string(local.as_ref())?;
                 let end = reader.buffer_position() as usize;
                 let mut node =
                     Node { start, open_end: end, end_start: end, end, ns, name, attrs: BTreeMap::new(), content: vec![], supported_choice: false };
@@ -152,15 +152,12 @@ pub(super) fn parse(bytes: &[u8], budget: &mut Budget) -> Result<Node, IoError> 
                         return Err(limited("native control XML attribute count"));
                     }
                     let a = attribute.map_err(|e| bad(e.to_string()))?;
-                    if a.key.as_ref() == b"xmlns" || a.key.as_ref().starts_with(b"xmlns:") {
+                    if a.key.as_ref() == "xmlns" || a.key.as_ref().starts_with("xmlns:") {
                         continue;
                     }
                     let (ns, local) = reader.resolver().resolve_attribute(a.key);
-                    let key = (
-                        budget.string(&namespace(ns)?)?,
-                        budget.string(std::str::from_utf8(local.as_ref()).map_err(|_| bad("invalid XML attribute"))?)?,
-                    );
-                    let value = a.decoded_and_normalized_value(XmlVersion::Explicit1_0, reader.decoder()).map_err(|e| bad(e.to_string()))?;
+                    let key = (budget.string(&namespace(ns)?)?, budget.string(local.as_ref())?);
+                    let value = a.normalized_value(XmlVersion::Explicit1_0).map_err(|e| bad(e.to_string()))?;
                     if node.attrs.insert(key, budget.string(&value)?).is_some() {
                         return Err(bad("duplicate expanded XML attribute"));
                     }
@@ -172,7 +169,7 @@ pub(super) fn parse(bytes: &[u8], budget: &mut Budget) -> Result<Node, IoError> 
                     let mut supported = true;
                     for prefix in requires.split_whitespace() {
                         let qualified = format!("{prefix}:feature");
-                        let (ns, _) = reader.resolver().resolve_element(QName(qualified.as_bytes()));
+                        let (ns, _) = reader.resolver().resolve_element(QName(&qualified));
                         if namespace(ns)? != X14 {
                             supported = false;
                         }
@@ -192,18 +189,18 @@ pub(super) fn parse(bytes: &[u8], budget: &mut Budget) -> Result<Node, IoError> 
                 attach(&mut stack, &mut root, node)?;
             }
             Event::Text(t) => {
-                let text = t.xml_content(XmlVersion::Explicit1_0).map_err(|e| bad(e.to_string()))?;
+                let text = t.xml_content(XmlVersion::Explicit1_0);
                 push_text(&mut stack, &text, budget)?;
             }
             Event::CData(t) => {
-                let text = std::str::from_utf8(t.as_ref()).map_err(|_| bad("invalid XML CDATA"))?;
+                let text = t.as_ref();
                 push_text(&mut stack, text, budget)?;
             }
             Event::GeneralRef(r) => {
                 let text = if let Some(c) = r.resolve_char_ref().map_err(|e| bad(e.to_string()))? {
                     c.to_string()
                 } else {
-                    let name = std::str::from_utf8(r.as_ref()).map_err(|_| bad("invalid XML reference"))?;
+                    let name = r.as_ref();
                     quick_xml::escape::resolve_predefined_entity(name).ok_or_else(|| bad("unknown XML entity"))?.into()
                 };
                 push_text(&mut stack, &text, budget)?;

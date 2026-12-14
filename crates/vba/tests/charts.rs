@@ -217,3 +217,45 @@ End Sub
     }
     Ok(())
 }
+
+#[cfg_attr(all(target_arch = "wasm32", target_os = "unknown"), wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(all(target_arch = "wasm32", target_os = "unknown")), test)]
+fn pareto_chart_type_roundtrips_through_the_native_chart() -> R {
+    let (mut s, mut b, mut ide) = setup(
+        r#"Sub Main()
+Dim plot As Excel.Chart
+Set plot = ActiveSheet.ChartObjects(1).Chart
+plot.ChartType = xlPareto
+If plot.ChartType <> xlPareto Then Err.Raise 5
+End Sub"#,
+    )?;
+    b.dispatch(&mut s, &mut ide, Action::Run)?;
+    finish(&mut s, &mut b, &mut ide)?;
+    assert_eq!(s.doc()?.wb.sheet(0).ok_or("sheet")?.charts[0].kind, ChartKind::Pareto);
+    Ok(())
+}
+
+#[cfg_attr(all(target_arch = "wasm32", target_os = "unknown"), wasm_bindgen_test::wasm_bindgen_test)]
+#[cfg_attr(not(all(target_arch = "wasm32", target_os = "unknown")), test)]
+fn scatter_x_values_require_a_matching_vector_and_preserve_the_series() -> R {
+    let (mut s, mut b, mut ide) = setup(
+        r#"Sub Main()
+Dim plot As Chart, lineData As Series
+Set plot = ActiveSheet.ChartObjects(1).Chart
+plot.ChartType = xlXYScatter
+Set lineData = plot.SeriesCollection(1)
+Set lineData.XValues = Range("C2:C3")
+On Error Resume Next
+Set lineData.XValues = Range("D2:D4")
+Range("G1").Value2 = Err.Number
+End Sub"#,
+    )?;
+    b.dispatch(&mut s, &mut ide, Action::Run)?;
+    finish(&mut s, &mut b, &mut ide)?;
+    let sh = s.doc()?.wb.sheet(0).ok_or("sheet")?;
+    assert_eq!(sh.value(CellRef::new(0, 6)), CellValue::Number(1004.0));
+    let chart = &sh.charts[0];
+    assert!(chart.source.is_none());
+    assert!(chart.series[0].categories.as_deref().is_some_and(|r| r.ends_with("!$C$2:$C$3")));
+    Ok(())
+}

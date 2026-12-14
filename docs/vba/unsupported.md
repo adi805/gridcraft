@@ -347,11 +347,10 @@ text conversion requires an appropriate provider. A numeric value supported by
 | `WorksheetFunction.RTD` | No real-time data server/COM provider |
 | Excel function names outside the calculator's registered set | No formula implementation to call; the VBA adapter does not supply replacement mathematics |
 
-The [supported reference](supported.md#additional-functions-through-generic-dispatch)
-also identifies callable functions that lack individual typed member metadata.
-That is a binding/catalogue limitation, distinct from an unimplemented calculator
-function. VBA intrinsics and worksheet functions with similar names are not
-interchangeable in arguments, coercion or error behavior.
+The [live function list](supported.md#additional-functions-through-generic-dispatch)
+uses calculator signatures. VBA intrinsics and worksheet functions can differ in
+argument types, coercion and error handling. Use `Evaluate` for formulas that
+need a `LAMBDA` or `LET` binding.
 
 ## Excel features without a native backend
 

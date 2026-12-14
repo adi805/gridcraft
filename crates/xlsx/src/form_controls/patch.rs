@@ -7,7 +7,7 @@ pub(super) fn qname(source: &str, node: &Node) -> Result<String, IoError> {
     let open = source.get(node.start..node.open_end).ok_or_else(|| bad("XML node span"))?;
     let mut r = Reader::from_str(open);
     match r.read_event().map_err(|e| bad(e.to_string()))? {
-        Event::Start(e) | Event::Empty(e) => String::from_utf8(e.name().as_ref().into()).map_err(|_| bad("XML QName")),
+        Event::Start(e) | Event::Empty(e) => Ok(e.name().as_ref().to_owned()),
         _ => Err(bad("XML opening node")),
     }
 }
@@ -53,16 +53,16 @@ pub(super) fn element_removing(
         Event::Empty(e) => (e, true),
         _ => return Err(bad("XML opening element")),
     };
-    let name = std::str::from_utf8(e.name().as_ref()).map_err(|_| bad("XML QName"))?.to_owned();
+    let name = e.name().as_ref().to_owned();
     let mut start = format!("<{name}");
     let mut seen = BTreeSet::new();
     for attr in e.attributes() {
         let attr = attr.map_err(|e| bad(e.to_string()))?;
-        let key = std::str::from_utf8(attr.key.as_ref()).map_err(|_| bad("attribute name"))?;
+        let key = attr.key.as_ref();
         if remove.contains(&key) {
             continue;
         }
-        let old = attr.decoded_and_normalized_value(quick_xml::XmlVersion::Explicit1_0, r.decoder()).map_err(|e| bad(e.to_string()))?;
+        let old = attr.normalized_value(quick_xml::XmlVersion::Explicit1_0).map_err(|e| bad(e.to_string()))?;
         let value = attributes.iter().find(|(k, _)| *k == key).map(|(_, v)| v.as_str()).unwrap_or(&old);
         seen.insert(key.to_owned());
         start.push_str(&format!(" {key}=\"{}\"", esc_attr(value)));

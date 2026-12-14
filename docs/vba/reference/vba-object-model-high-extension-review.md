@@ -1,13 +1,13 @@
 # Unexposed VBA members and native capabilities
 
-Reviewed 2026-11-03 against the pinned public reference and native source. **865 source pages** in **71 review groups**, outside the declared native adapter contracts. Priorities, source identities and literal catalogue result states remain unchanged. These are capability decisions and projection candidates, not additional accepted runtime contracts.
+Reviewed 2026-11-03 against the pinned public reference and native source. **864 source pages** in **71 review groups**, outside the declared native adapter contracts. Priorities, source identities and literal catalogue result states remain unchanged. These are capability decisions and projection candidates, not additional accepted runtime contracts.
 
 | Review result | Source pages |
 |---|---:|
 | `ELIGIBLE_NATIVE` | 26 |
 | `GENERIC_DISPATCH` | 50 |
 | `HOST_SERVICE_REVIEW` | 42 |
-| `NATIVE_SUBSET` | 443 |
+| `NATIVE_SUBSET` | 442 |
 | `NO_NATIVE_CAPABILITY` | 304 |
 
 Native-subset rows have related state or effects but still lack a named part of the Excel contract; they are not all eligible members. Host-service rows require an existing usable host seam. Exclusions are source-inspection judgments; checked anchors prove evidence freshness, not mathematical absence of every possible implementation.
@@ -67,7 +67,7 @@ The [checked ledger](vba-object-model-high-extension-review.json) lists every ex
 | `workbook-office-provider-settings` | `NO_NATIVE_CAPABILITY` | 82 | The native Workbook/DocState do not contain the named Office sharing, DDE, workflow, data-model/XML provider, compatibility-mode or application option graphs. Opaque package preservation and local pivots do not establish those services. Keep the named source contracts outside the native delivery queue. |
 | `worksheet-neighbours-and-kind` | `ELIGIBLE_NATIVE` | 4 | Workbook.sheets has ordered identities; Sheet stores its default row height in 96-DPI pixels and represents an ordinary worksheet. No activation during neighbour reads; boundary returns Nothing. Convert height to points and report only supported worksheet kinds. |
 | `worksheet-tab` | `ELIGIBLE_NATIVE` | 1 | Sheet.tab_color is rendered by the sheet tabs and edited through sheet.tabColor. A new Tab handle must capture sheet identity, reject stale/deleted/recreated sheets and share native protection/undo. Palette ColorIndex remains outside this candidate. |
-| `worksheet-native-subsets` | `NATIVE_SUBSET` | 13 | Native calculation, widths, error queries, page-break preview, spelling, save, pivots and protection permissions exist. Calculate Sheet currently uses the same calc_now implementation as full calculation; range/sheet-selective semantics are not proven. Error queries do not supply persistent tracer/circle overlays, and UI-only-protection flags need the existing permission model. |
+| `worksheet-native-subsets` | `NATIVE_SUBSET` | 12 | Native calculation, widths, error queries, page-break preview, spelling, save, pivots and protection permissions exist. Calculate Sheet currently uses the same calc_now implementation as full calculation; range/sheet-selective semantics are not proven. Error queries do not supply persistent tracer/circle overlays, and UI-only-protection flags need the existing permission model. |
 | `worksheet-consolidation-history` | `NATIVE_SUBSET` | 3 | data.consolidate computes native output. The command does not retain an Excel current-consolidation source/options record. Existing consolidation effects alone do not make these historical queries implementable. |
 | `worksheet-extra-options` | `NO_NATIVE_CAPABILITY` | 9 | Sheet stores no per-sheet calculation/CF-enable toggles, Office custom properties, legacy Lotus parsing mode, background picture or XML mapping/query service. Local conditional formatting and static images do not establish those exact source contracts. |
 | `formula-display` | `ELIGIBLE_NATIVE` | 2 | Sheet.show_formulas is persisted native state and formulas.showFormulas already changes it. Use actual sheet-backed window views; independent Excel window state is unavailable. Preserve existing OM08 context/lifetime rules. |

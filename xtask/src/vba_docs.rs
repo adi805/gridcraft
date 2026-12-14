@@ -37,11 +37,23 @@ pub(super) fn emit(root: &Path, rows: &[Value], descriptors: &BTreeMap<(String, 
             members.entry(descriptor.owner.into()).or_default().insert(descriptor.name.into());
         }
     }
-    let generic = rows
+    let reviewed = rows
         .iter()
         .filter(|r| r["extension_capability_review"]["status"] == "GENERIC_DISPATCH")
         .map(|r| r["member"].as_str().map(str::to_owned).ok_or("generic function member missing"))
         .collect::<Result<BTreeSet<_>, _>>()?;
+    // Audit the calculator-derived surface separately from the fixed Excel reference.
+    let generic = gridcraft_vba::member_descriptors()
+        .into_iter()
+        .filter(|d| d.owner == "WorksheetFunction" && d.availability == MemberAvailability::Implemented && d.signature.starts_with("Function "))
+        .filter(|d| !functions.contains(d.name))
+        .map(|d| d.name.to_ascii_uppercase())
+        .collect::<BTreeSet<_>>();
+    for member in reviewed {
+        if !generic.contains(&member.to_ascii_uppercase()) && !functions.iter().any(|n| n.eq_ignore_ascii_case(&member)) {
+            return Err(format!("reviewed worksheet function is no longer callable: {member}"));
+        }
+    }
     let mut index = String::from("<details>\n<summary>Full implemented object member names</summary>\n\n| Object | Members |\n|---|---|\n");
     for (owner, names) in members {
         index.push_str(&format!("| `{owner}` | {} |\n", names.iter().map(|name| format!("`{name}`")).collect::<Vec<_>>().join(", ")));

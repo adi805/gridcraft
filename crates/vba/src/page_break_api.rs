@@ -71,6 +71,23 @@ impl Bridge {
                 let f = Feature::new(if m == "hpagebreaks" { "HPageBreaks" } else { "VPageBreaks" }, Some(*si));
                 return Some(if c.arguments.is_empty() { self.feature(f) } else { self.page_break_dispatch(s, &f, c) });
             }
+            if m == "displaypagebreaks" {
+                return Some((|| {
+                    if reads(c) {
+                        arguments(c, &[])?;
+                        let d = s.doc().map_err(|e| failure(91, e.to_string()))?;
+                        let sh = d.wb.sheet(*si).ok_or_else(|| failure(91, "worksheet deleted"))?;
+                        return Ok(Value::Boolean(sh.show_page_breaks));
+                    }
+                    if c.kind != InvokeKind::Let {
+                        return Err(failure(438, "DisplayPageBreaks requires Let"));
+                    }
+                    let args = arguments(c, &["Value"])?;
+                    let on = super::address::boolean(required(&args, 0)?)?;
+                    s.execute("view.showPageBreaks", json!({"sheet":si,"on":on})).map_err(|e| failure(1004, e.to_string()))?;
+                    Ok(Value::Empty)
+                })());
+            }
             if m == "resetallpagebreaks" && c.kind == InvokeKind::Call {
                 return Some((|| {
                     arguments(c, &[])?;
@@ -246,6 +263,7 @@ pub(crate) fn descriptors() -> Vec<super::MemberDescriptor> {
     [
         ("Worksheet", "HPageBreaks", "Property Get HPageBreaks() As HPageBreaks"),
         ("Worksheet", "VPageBreaks", "Property Get VPageBreaks() As VPageBreaks"),
+        ("Worksheet", "DisplayPageBreaks", "Property DisplayPageBreaks As Boolean"),
         ("Worksheet", "ResetAllPageBreaks", "Sub ResetAllPageBreaks()"),
         ("Range", "PageBreak", "Property PageBreak As Long"),
         ("HPageBreaks", "Count", "Property Get Count() As Long"),

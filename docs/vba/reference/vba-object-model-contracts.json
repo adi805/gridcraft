@@ -16132,6 +16132,7 @@
       "source_record_key": "api/Excel.Application.Goto.md",
       "syntax_member_aliases": [],
       "test_ids": [
+        "crates/vba/tests/windows.rs::sheet_view_commands_follow_the_receiver_and_keep_sheets_separate",
         "crates/vba/tests/windows.rs::headless_window_gaps_refuse_before_selection_or_sheet_view_mutation",
         "crates/vba/tests/ranges.rs::application_goto_records_replays_and_scrolls_native_history"
       ],
@@ -179200,9 +179201,9 @@
       "cancellation_parameters": [],
       "canonical_contract_key": "Excel::PageSetup.PrintComments#property",
       "dependencies": [],
-      "descriptor_availability": null,
-      "dispatch_evidence": "none",
-      "eligibility": "OUT_OF_SCOPE_GRIDCRAFT",
+      "descriptor_availability": "IMPLEMENTED",
+      "dispatch_evidence": "shared-member-descriptor",
+      "eligibility": "ELIGIBLE_EXISTING",
       "enum_alias_review": "NOT_APPLICABLE",
       "enum_aliases": [],
       "enum_type": null,
@@ -179210,21 +179211,20 @@
       "enum_values_complete": false,
       "id": "PageSetup.PrintComments",
       "implementation_family": "OM10::PageSetup",
-      "implementation_symbol": null,
+      "implementation_symbol": "crates/vba/src/page_setup_api.rs::Bridge::page_setup_api",
       "kind": "property",
       "member": "PrintComments",
-      "native_capability_gate": "No corresponding native configurable monochrome/draft/first-number/comment/note/error print setting; native renderer defaults are not independent settings",
       "owner": "PageSetup",
       "packet": "OM10",
       "platform_notes": [],
       "platform_review": "SOURCE_REVIEWED",
-      "profile": null,
-      "profile_review": "No corresponding native configurable monochrome/draft/first-number/comment/note/error print setting; native renderer defaults are not independent settings",
+      "profile": "GridCraft.Excel.v1",
+      "profile_review": "OM10: existing adapter metadata/runtime subset; exact Microsoft options are not certified",
       "read_write": "READ_WRITE",
       "related_member_ids": [],
       "required_for_profile": false,
       "resolved_packet": "OM10",
-      "result_state": "OUT_OF_SCOPE_GRIDCRAFT",
+      "result_state": "PARTIAL",
       "return_type": null,
       "signature_review": "SOURCE_EXTRACTED_WITH_PROVENANCE",
       "signatures": [
@@ -179247,7 +179247,7 @@
       "syntax_member_aliases": [],
       "test_ids": [],
       "url": "https://learn.microsoft.com/en-us/office/vba/api/excel.pagesetup.printcomments",
-      "v1_disposition": "OUT_OF_SCOPE_GRIDCRAFT",
+      "v1_disposition": "IMPLEMENTED_NATIVE_PARTIAL",
       "v1_priority": "MEDIUM"
     },
     {
@@ -330006,7 +330006,9 @@
       "v1_priority": "MEDIUM"
     },
     {
-      "accepted_ledgers": [],
+      "accepted_ledgers": [
+        "docs/vba/reference/vba-object-model-om08-acceptance.json"
+      ],
       "alias_review": "CANONICAL_SOURCE_PROVENANCE_RETAINED",
       "aliases": [],
       "arguments": [],
@@ -330015,9 +330017,9 @@
       "cancellation_parameters": [],
       "canonical_contract_key": "Excel::Window.View#property",
       "dependencies": [],
-      "descriptor_availability": "OUT_OF_SCOPE_GRIDCRAFT",
+      "descriptor_availability": "IMPLEMENTED",
       "dispatch_evidence": "shared-member-descriptor",
-      "eligibility": "OUT_OF_SCOPE_GRIDCRAFT",
+      "eligibility": "ELIGIBLE_EXISTING",
       "enum_alias_review": "NOT_APPLICABLE",
       "enum_aliases": [],
       "enum_type": null,
@@ -330028,17 +330030,18 @@
       "implementation_symbol": "crates/vba/src/window_api.rs::Bridge::window_api",
       "kind": "property",
       "member": "View",
+      "om08_acceptance": "IMPLEMENTED_NATIVE_PROFILE; see vba-object-model-om08-acceptance.json for window ownership, stash lifetimes and unavailable view services",
       "owner": "Window",
       "packet": "OM08",
       "platform_notes": [],
       "platform_review": "SOURCE_REVIEWED",
-      "profile": null,
-      "profile_review": "Owning native acceptance ledger excludes the missing product graph/option",
+      "profile": "GridCraft.Excel.v1",
+      "profile_review": "OM08: exact required contract linked to checked native acceptance ledgers",
       "read_write": "READ_WRITE",
       "related_member_ids": [],
-      "required_for_profile": false,
+      "required_for_profile": true,
       "resolved_packet": "OM08",
-      "result_state": "OUT_OF_SCOPE_GRIDCRAFT",
+      "result_state": "PARTIAL",
       "return_type": null,
       "signature_review": "SOURCE_EXTRACTED_WITH_PROVENANCE",
       "signatures": [
@@ -330059,9 +330062,13 @@
       "source_path": "api/Excel.Window.View.md",
       "source_record_key": "api/Excel.Window.View.md",
       "syntax_member_aliases": [],
-      "test_ids": [],
+      "test_ids": [
+        "crates/vba/tests/windows.rs::sheet_view_commands_follow_the_receiver_and_keep_sheets_separate",
+        "crates/vba/tests/windows.rs::headless_window_gaps_refuse_before_selection_or_sheet_view_mutation",
+        "crates/vba/tests/ranges.rs::application_goto_records_replays_and_scrolls_native_history"
+      ],
       "url": "https://learn.microsoft.com/en-us/office/vba/api/excel.window.view",
-      "v1_disposition": "OUT_OF_SCOPE_GRIDCRAFT",
+      "v1_disposition": "ACCEPTED_REQUIRED_NATIVE",
       "v1_priority": "MEDIUM"
     },
     {
@@ -330406,7 +330413,9 @@
       "v1_priority": "MEDIUM"
     },
     {
-      "accepted_ledgers": [],
+      "accepted_ledgers": [
+        "docs/vba/reference/vba-object-model-om08-acceptance.json"
+      ],
       "alias_review": "CANONICAL_SOURCE_PROVENANCE_RETAINED",
       "aliases": [],
       "arguments": [],
@@ -330415,9 +330424,9 @@
       "cancellation_parameters": [],
       "canonical_contract_key": "Excel::Window.Zoom#property",
       "dependencies": [],
-      "descriptor_availability": "OUT_OF_SCOPE_GRIDCRAFT",
+      "descriptor_availability": "IMPLEMENTED",
       "dispatch_evidence": "shared-member-descriptor",
-      "eligibility": "OUT_OF_SCOPE_GRIDCRAFT",
+      "eligibility": "ELIGIBLE_EXISTING",
       "enum_alias_review": "NOT_APPLICABLE",
       "enum_aliases": [],
       "enum_type": null,
@@ -330428,17 +330437,18 @@
       "implementation_symbol": "crates/vba/src/window_api.rs::Bridge::window_api",
       "kind": "property",
       "member": "Zoom",
+      "om08_acceptance": "IMPLEMENTED_NATIVE_PROFILE; see vba-object-model-om08-acceptance.json for window ownership, stash lifetimes and unavailable view services",
       "owner": "Window",
       "packet": "OM08",
       "platform_notes": [],
       "platform_review": "SOURCE_REVIEWED",
-      "profile": null,
-      "profile_review": "Owning native acceptance ledger excludes the missing product graph/option",
+      "profile": "GridCraft.Excel.v1",
+      "profile_review": "OM08: exact required contract linked to checked native acceptance ledgers",
       "read_write": "READ_WRITE",
       "related_member_ids": [],
-      "required_for_profile": false,
+      "required_for_profile": true,
       "resolved_packet": "OM08",
-      "result_state": "OUT_OF_SCOPE_GRIDCRAFT",
+      "result_state": "PARTIAL",
       "return_type": null,
       "signature_review": "SOURCE_EXTRACTED_WITH_PROVENANCE",
       "signatures": [
@@ -330459,9 +330469,13 @@
       "source_path": "api/Excel.Window.Zoom.md",
       "source_record_key": "api/Excel.Window.Zoom.md",
       "syntax_member_aliases": [],
-      "test_ids": [],
+      "test_ids": [
+        "crates/vba/tests/windows.rs::sheet_view_commands_follow_the_receiver_and_keep_sheets_separate",
+        "crates/vba/tests/windows.rs::headless_window_gaps_refuse_before_selection_or_sheet_view_mutation",
+        "crates/vba/tests/ranges.rs::application_goto_records_replays_and_scrolls_native_history"
+      ],
       "url": "https://learn.microsoft.com/en-us/office/vba/api/excel.window.zoom",
-      "v1_disposition": "OUT_OF_SCOPE_GRIDCRAFT",
+      "v1_disposition": "ACCEPTED_REQUIRED_NATIVE",
       "v1_priority": "MEDIUM"
     },
     {
@@ -355950,55 +355964,30 @@
       "cancellation_parameters": [],
       "canonical_contract_key": "Excel::Worksheet.DisplayPageBreaks#property",
       "dependencies": [],
-      "descriptor_availability": null,
-      "dispatch_evidence": "none",
-      "eligibility": "PARTIAL_NATIVE_BACKING",
+      "descriptor_availability": "IMPLEMENTED",
+      "dispatch_evidence": "shared-member-descriptor",
+      "eligibility": "ELIGIBLE_EXISTING",
       "enum_alias_review": "NOT_APPLICABLE",
       "enum_aliases": [],
       "enum_type": null,
       "enum_values": [],
       "enum_values_complete": false,
-      "extension_capability_review": {
-        "boundary": "Calculate Sheet currently uses the same calc_now implementation as full calculation; range/sheet-selective semantics are not proven. Error queries do not supply persistent tracer/circle overlays, and UI-only-protection flags need the existing permission model.",
-        "evidence": [
-          {
-            "anchor": "pub fn specs()",
-            "path": "crates/engine/src/cmd/formulas.rs"
-          },
-          {
-            "anchor": "pub struct Sheet",
-            "path": "crates/model/src/sheet.rs"
-          },
-          {
-            "anchor": "pub fn specs()",
-            "path": "crates/engine/src/cmd/print.rs"
-          },
-          {
-            "anchor": "impl Bridge",
-            "path": "crates/vba/src/permission_api.rs"
-          }
-        ],
-        "group": "worksheet-native-subsets",
-        "ledger": "docs/vba/reference/vba-object-model-high-extension-review.json",
-        "native_backing": "Native calculation, widths, error queries, page-break preview, spelling, save, pivots and protection permissions exist.",
-        "status": "NATIVE_SUBSET"
-      },
       "id": "Worksheet.DisplayPageBreaks",
       "implementation_family": "OM04::Worksheet",
-      "implementation_symbol": null,
+      "implementation_symbol": "crates/vba/src/page_break_api.rs::Bridge::page_break_api",
       "kind": "property",
       "member": "DisplayPageBreaks",
       "owner": "Worksheet",
       "packet": "OM04",
       "platform_notes": [],
       "platform_review": "SOURCE_REVIEWED",
-      "profile": null,
-      "profile_review": "High extension capability review worksheet-native-subsets: NATIVE_SUBSET; not a new accepted runtime obligation. Calculate Sheet currently uses the same calc_now implementation as full calculation; range/sheet-selective semantics are not proven. Error queries do not supply persistent tracer/circle overlays, and UI-only-protection flags need the existing permission model.",
+      "profile": "GridCraft.Excel.v1",
+      "profile_review": "OM04: existing adapter metadata/runtime subset; exact Microsoft options are not certified",
       "read_write": "READ_WRITE",
       "related_member_ids": [],
       "required_for_profile": false,
       "resolved_packet": "OM04",
-      "result_state": "MISSING",
+      "result_state": "PARTIAL",
       "return_type": null,
       "signature_review": "SOURCE_EXTRACTED_WITH_PROVENANCE",
       "signatures": [
@@ -356021,7 +356010,7 @@
       "syntax_member_aliases": [],
       "test_ids": [],
       "url": "https://learn.microsoft.com/en-us/office/vba/api/excel.worksheet.displaypagebreaks",
-      "v1_disposition": "HIGH_REFERENCE_EXTENSION",
+      "v1_disposition": "IMPLEMENTED_NATIVE_PARTIAL",
       "v1_priority": "HIGH"
     },
     {
@@ -451641,6 +451630,14 @@
     }
   ],
   "runtime_extensions_without_source_page": [
+    {
+      "id": "range.copymarkdown",
+      "reason": "GridCraft extension returning the native Markdown table as text"
+    },
+    {
+      "id": "pagesetup.excluded",
+      "reason": "GridCraft extension for the native whole-workbook print exclusion"
+    },
     {
       "id": "workbook.calculate",
       "reason": "Excel exposes workbook-scoped Calculate although the pinned VBA-Docs set has no Workbook.Calculate page"

@@ -18,6 +18,8 @@ const ARCHIVE_SHA256: &str = "285218108a034fc33acc8296d714395fd182397ada27c848b9
 pub(super) const COMMIT: &str = "b202c96d9d53896593b73d6fae57f5230601a5e3";
 const PAGE_COUNT: usize = 5_996;
 const DOCUMENTATION_EXCEPTIONS: &[(&str, &str, &str)] = &[
+    ("range", "copymarkdown", "GridCraft extension returning the native Markdown table as text"),
+    ("pagesetup", "excluded", "GridCraft extension for the native whole-workbook print exclusion"),
     ("workbook", "calculate", "Excel exposes workbook-scoped Calculate although the pinned VBA-Docs set has no Workbook.Calculate page"),
     (
         "range",
@@ -70,7 +72,7 @@ pub fn run(root: &Path, args: &[&str]) -> Result<(), String> {
     let mut archive_paths = BTreeSet::new();
     for index in 0..archive.len() {
         let entry = archive.by_index(index).map_err(|e| format!("archive entry {index}: {e}"))?;
-        let name = entry.name();
+        let name = entry.name().map_err(|e| format!("archive entry {index}: {e}"))?;
         if let Some((_, path)) = name.split_once("/api/")
             && path.starts_with("Excel.")
             && path.ends_with(".md")
@@ -87,7 +89,7 @@ pub fn run(root: &Path, args: &[&str]) -> Result<(), String> {
         return Err(format!("inventory/source page set differs; missing: {missing:?}; extra: {extra:?}"));
     }
     let mut descriptors = BTreeMap::<(String, String), MemberDescriptor>::new();
-    for descriptor in gridcraft_vba::member_descriptors() {
+    for descriptor in gridcraft_vba::reference_member_descriptors() {
         let key = (fold_identifier(descriptor.owner), fold_identifier(descriptor.name));
         if descriptors.insert(key, descriptor).is_some() {
             return Err(format!("duplicate VBA member descriptor: {}.{}", descriptor.owner, descriptor.name));
@@ -1330,7 +1332,7 @@ mod tests {
     #[test]
     fn om08_distinguishes_missing_window_state_from_unconnected_ui_services() {
         for (owner, member, state) in [
-            ("Window", "Zoom", "OUT_OF_SCOPE_GRIDCRAFT"),
+            ("Window", "FreezePanes", "OUT_OF_SCOPE_GRIDCRAFT"),
             ("Pane", "VisibleRange", "OUT_OF_SCOPE_GRIDCRAFT"),
             ("Window", "PointsToScreenPixelsX", "PLATFORM_SERVICE_NEEDED"),
             ("Application", "WindowState", "PLATFORM_SERVICE_NEEDED"),
@@ -1368,8 +1370,10 @@ mod tests {
     }
     #[test]
     fn current_dispatch_updates_result_without_rewriting_historical_inventory() -> Result<(), String> {
-        let descriptors =
-            gridcraft_vba::member_descriptors().into_iter().map(|d| ((d.owner.to_ascii_lowercase(), d.name.to_ascii_lowercase()), d)).collect();
+        let descriptors = gridcraft_vba::reference_member_descriptors()
+            .into_iter()
+            .map(|d| ((d.owner.to_ascii_lowercase(), d.name.to_ascii_lowercase()), d))
+            .collect();
         for (member, expected) in [("Workbooks", "PARTIAL"), ("Run", "PARTIAL"), ("ScreenUpdating", "OUT_OF_SCOPE_GRIDCRAFT")] {
             let row = serde_json::json!({
                 "id":format!("Application.{member}"), "kind":"property", "owner":"Application", "member":member,
@@ -1385,8 +1389,10 @@ mod tests {
     }
     #[test]
     fn method_activation_does_not_claim_same_named_events() -> Result<(), String> {
-        let descriptors =
-            gridcraft_vba::member_descriptors().into_iter().map(|d| ((d.owner.to_ascii_lowercase(), d.name.to_ascii_lowercase()), d)).collect();
+        let descriptors = gridcraft_vba::reference_member_descriptors()
+            .into_iter()
+            .map(|d| ((d.owner.to_ascii_lowercase(), d.name.to_ascii_lowercase()), d))
+            .collect();
         for owner in ["Workbook", "Worksheet"] {
             for kind in ["event", "method"] {
                 let row = serde_json::json!({"id":format!("{owner}.Activate"),"kind":kind,"owner":owner,"member":"Activate","status":"not-exposed","source_path":format!("api/Excel.{owner}.Activate({kind}).md"),"packet":if kind=="event"{"OM11"}else{"OM04"},"url":"https://example.invalid/activation","evidence":"source kind remains distinct"});
