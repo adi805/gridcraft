@@ -1758,12 +1758,13 @@ fn edited_xlsm_native_project_copy_reopens_runs_and_drops_signatures() -> R {
             target: "xl/signature.bin".into(),
             external: false,
         }],
+        ..Default::default()
     });
     package.parts.push(PreservedPart {
         name: "xl/signature.bin".into(),
         content_type: "application/vnd.ms-office.vbaProjectSignatureV3".into(),
         data: Arc::from(b"signature sentinel".as_slice()),
-        rels: vec![],
+        ..Default::default()
     });
     wb.vba_package = Some(Arc::new(package));
     let mut session = Session::new();
