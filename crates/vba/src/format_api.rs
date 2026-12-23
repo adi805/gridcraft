@@ -1088,7 +1088,7 @@ pub(crate) fn descriptors() -> Vec<super::MemberDescriptor> {
         super::MemberDescriptor {
             owner: "Range",
             name: "BorderAround",
-            signature: "Sub BorderAround(Optional LineStyle As Variant, Optional Weight As Variant, Optional ColorIndex As Variant, Optional Color As Variant, Optional ThemeColor As Variant)",
+            signature: "Sub BorderAround(Optional LineStyle As Variant, Optional Weight As Variant, Optional ColorIndex As Variant, Optional Color As Variant, Optional ThemeColor As Variant, Optional TintAndShade As Variant)",
             availability: super::MemberAvailability::Implemented,
             implementation_symbol: "crates/vba/src/format_api.rs::Bridge::format_api",
         },
