@@ -280,7 +280,7 @@ impl Bridge {
                     Some(gridcraft_engine::io::FileKind::Json) => return Err(failure(1004, "workbook has no Excel file format")),
                     None => 51,
                 };
-                return Ok(Value::Long(code));
+                Ok(Value::Long(code))
             }
             "path" | "fullname" | "saved" | "codename" | "protectstructure" => {
                 arguments(call, &[])?;

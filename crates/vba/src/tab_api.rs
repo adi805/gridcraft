@@ -24,9 +24,7 @@ impl Bridge {
         if f.kind != "Tab" {
             return None;
         }
-        let Some(sheet) = f.sheet else {
-            return None;
-        };
+        let sheet = f.sheet?;
         Some(self.tab_dispatch(s, sheet, c))
     }
     fn tab_dispatch(&mut self, s: &mut Session, sheet: usize, c: &HostCall) -> HostResult<Value> {
