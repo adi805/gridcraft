@@ -655,7 +655,8 @@ impl Bridge {
                         .map_err(|e| failure(91, e.to_string()))?
                         .wb;
                     let last = wb.sheets.len().checked_sub(1).ok_or_else(|| failure(91, "workbook has no sheets"))?;
-                    if member == "next" ? sheet >= last : sheet == 0 {
+                    let edge = if member == "next" { sheet >= last } else { sheet == 0 };
+                    if edge {
                         Ok(Value::Nothing)
                     } else {
                         let target = if member == "next" { sheet + 1 } else { sheet - 1 };
@@ -713,7 +714,7 @@ impl Bridge {
                     let sh = doc.wb.sheet(sheet).ok_or_else(|| failure(91, "worksheet gone"))?;
                     let mut text: Option<String> = None;
                     for area in &range.areas {
-                        values::dimensions(area)?;
+                        values::dimensions(*area)?;
                         for row in area.start.row..=area.end.row {
                             for col in area.start.col..=area.end.col {
                                 let shown = gridcraft_engine::display::cell_text(&doc.wb, sh, CellRef::new(row, col));
