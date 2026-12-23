@@ -580,29 +580,27 @@ impl Bridge {
         }
         let args = arguments(call, &["Value"])?;
         let value = required(&args, 0)?;
-        let patch = match member.as_str() {
-            "color" => json!({"color":rgb(value)?}),
-            "linestyle" => json!({"style":line_style(numeric_index(value)?)?}),
-            "weight" => {
-                json!({"style":match numeric_index(value)?{1=>gridcraft_engine::model::BorderStyle::Hair,2=>gridcraft_engine::model::BorderStyle::Thin,-4138=>gridcraft_engine::model::BorderStyle::Medium,4=>gridcraft_engine::model::BorderStyle::Thick,_=>return Err(failure(1004,"invalid border weight"))}})
+        if matches!(member.as_str(), "themecolor" | "tintandshade") {
+            // Each side keeps its own theme identity; one write sets them all.
+            let doc = session.doc().map_err(|e| failure(91, e.to_string()))?;
+            if doc.wb.sheet(sheet).is_some_and(|sh| sh.is_protected() && sh.protection.as_ref().is_some_and(|p| !p.format_cells)) {
+                return Err(failure(1004, "sheet protection forbids formatting"));
             }
-            "themecolor" | "tintandshade" => {
+            for (target, side) in targets.iter().map(|(t, s)| (*t, *s)) {
                 let mut identity: Option<Color> = None;
-                for (target, side) in &targets {
-                    for style in self.styles(session, sheet, &(*target).into())? {
-                        let color = match *side {
-                            "left" => style.borders.left.color,
-                            "right" => style.borders.right.color,
-                            "top" => style.borders.top.color,
-                            "bottom" => style.borders.bottom.color,
-                            "diag_down" => style.borders.diag_down.color,
-                            _ => style.borders.diag_up.color,
-                        };
-                        if identity.is_some_and(|c| c != color) {
-                            return Err(failure(1004, "theme modification requires one color identity"));
-                        }
-                        identity = Some(color);
+                for style in self.styles(session, sheet, &target.into())? {
+                    let color = match side {
+                        "left" => style.borders.left.color,
+                        "right" => style.borders.right.color,
+                        "top" => style.borders.top.color,
+                        "bottom" => style.borders.bottom.color,
+                        "diag_down" => style.borders.diag_down.color,
+                        _ => style.borders.diag_up.color,
+                    };
+                    if identity.is_some_and(|c| c != color) {
+                        return Err(failure(1004, "theme modification requires one color identity"));
                     }
+                    identity = Some(color);
                 }
                 let next = if member == "tintandshade" {
                     let tint = number(value)?;
@@ -622,7 +620,15 @@ impl Bridge {
                         },
                     )
                 };
-                json!({"color": next})
+                self.style_patch(session, sheet, target, json!({"borders":{side:{"color":next}}}))?;
+            }
+            return Ok(Value::Empty);
+        }
+        let patch = match member.as_str() {
+            "color" => json!({"color":rgb(value)?}),
+            "linestyle" => json!({"style":line_style(numeric_index(value)?)?}),
+            "weight" => {
+                json!({"style":match numeric_index(value)?{1=>gridcraft_engine::model::BorderStyle::Hair,2=>gridcraft_engine::model::BorderStyle::Thin,-4138=>gridcraft_engine::model::BorderStyle::Medium,4=>gridcraft_engine::model::BorderStyle::Thick,_=>return Err(failure(1004,"invalid border weight"))}})
             }
             _ => return Err(failure(438, "unsupported border assignment")),
         };

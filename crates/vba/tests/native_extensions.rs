@@ -141,6 +141,7 @@ Sub Main()
 Dim ws1 As Worksheet, ws2 As Worksheet
 Set ws1 = Sheets(1)
 Set ws2 = Sheets.Add(After:=Sheets(1))
+ws1.Activate
 Range("A1").Value2 = ws1.Next Is ws2
 Range("A2").Value2 = ws2.Previous Is ws1
 Range("A3").Value2 = ws2.Next Is Nothing

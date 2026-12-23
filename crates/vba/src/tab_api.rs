@@ -78,7 +78,7 @@ impl Bridge {
                         .ok()
                         .filter(|n| *n <= 0xffffff)
                         .ok_or_else(|| failure(1004, "invalid RGB color"))?;
-                    Ok(json!(format!("#{:06X}", n)))
+                    Ok(json!(format!("#{:02X}{:02X}{:02X}", n & 255, (n >> 8) & 255, (n >> 16) & 255)))
                 }
             }
             "themecolor" => {
