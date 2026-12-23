@@ -18,6 +18,10 @@ on:
         description: "Also run clippy (true/false)"
         required: false
         default: "true"
+      build:
+        description: "Release-build gridcraft-cli (vba feature) and upload it"
+        required: false
+        default: "false"
 
 env:
   FORGE_VERSION: v0.2.1
@@ -59,6 +63,22 @@ jobs:
         if: inputs.clippy == 'true'
         run: |
           forge clippy -p "${{ inputs.crate || 'gridcraft-vba' }}" --all-targets -- -D warnings
+
+      - name: forge build gridcraft-cli (optional)
+        if: inputs.build == 'true'
+        run: |
+          forge build -p gridcraft-cli --features vba --release --locked
+          mkdir -p dist
+          cp target/release/gridcraft-cli dist/
+          ls -la dist/
+
+      - name: Upload the CLI binary (optional)
+        if: inputs.build == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: gridcraft-cli-linux-x64
+          path: dist/gridcraft-cli
+          if-no-files-found: error
 
       # Trusted runs only: this branch, never PR code.
       - name: Trim the Forge store
