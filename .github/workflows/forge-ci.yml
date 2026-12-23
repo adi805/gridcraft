@@ -26,9 +26,9 @@ on:
 env:
   FORGE_VERSION: v0.2.1
 
-  jobs:
-    forge-test:
-      runs-on: ubuntu-24.04
+jobs:
+  forge-test:
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
       CARGO_TERM_COLOR: always
