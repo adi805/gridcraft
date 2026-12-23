@@ -1,0 +1,70 @@
+# Forge CI for the fork — NOT part of any PR to upstream (repo rule: PRs do not
+# change .github/workflows). Lives on the ci/forge branch only.
+# Trigger manually with a ref input to build+test any fork branch.
+name: forge-ci
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Fork ref to build and test"
+        required: false
+        default: "feat/tiny-vba-integration"
+      crate:
+        description: "Crate under test (cargo -p argument)"
+        required: false
+        default: "gridcraft-vba"
+      clippy:
+        description: "Also run clippy (true/false)"
+        required: false
+        default: "true"
+
+env:
+  FORGE_VERSION: v0.2.1
+
+jobs:
+  forge-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Checkout target ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || 'feat/tiny-vba-integration' }}
+
+      - name: Install Forge (pins rust 1.100.1 + backend)
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/0xtlt/forge/main/install.sh | sh
+          echo "$HOME/.forge/bin" >> "$GITHUB_PATH"
+          "$HOME/.forge/bin/forge" --version
+
+      - name: Restore the Forge store
+        id: forge-store
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.forge/store
+          key: forge-store-${{ env.FORGE_VERSION }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            forge-store-${{ env.FORGE_VERSION }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-
+            forge-store-${{ env.FORGE_VERSION }}-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: forge test
+        run: |
+          forge --version
+          forge test -p "${{ inputs.crate || 'gridcraft-vba' }}" --locked
+
+      - name: forge clippy (optional)
+        if: inputs.clippy == 'true'
+        run: |
+          forge clippy -p "${{ inputs.crate || 'gridcraft-vba' }}" --all-targets -- -D warnings
+
+      # Trusted runs only: this branch, never PR code.
+      - name: Trim the Forge store
+        run: forge store gc --max-size 2G
+      - name: Save the Forge store
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.forge/store
+          key: ${{ steps.forge-store.outputs.cache-primary-key }}
