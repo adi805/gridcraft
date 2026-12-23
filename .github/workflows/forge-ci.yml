@@ -49,10 +49,10 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ~/.forge/store
-          key: forge-store-${{ env.FORGE_VERSION }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: forge-store-${{ env.FORGE_VERSION }}-${{ env.ImageOS }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            forge-store-${{ env.FORGE_VERSION }}-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-
-            forge-store-${{ env.FORGE_VERSION }}-${{ runner.os }}-${{ runner.arch }}-
+            forge-store-${{ env.FORGE_VERSION }}-${{ env.ImageOS }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-
+            forge-store-${{ env.FORGE_VERSION }}-${{ env.ImageOS }}-${{ runner.arch }}-
 
       - name: forge test
         run: |
