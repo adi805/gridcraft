@@ -26,7 +26,7 @@ fn run(source: &str) -> Result<Session, Box<dyn std::error::Error>> {
 #[cfg_attr(all(target_arch = "wasm32", target_os = "unknown"), wasm_bindgen_test::wasm_bindgen_test)]
 #[cfg_attr(not(all(target_arch = "wasm32", target_os = "unknown")), test)]
 fn controlformat_list_mutation_on_dropdown_keeps_value_selection() -> R {
-    let mut s = run(r#"Option Explicit
+    let s = run(r#"Option Explicit
 Sub Main()
 Dim dd As Shape
 Dim c As ControlFormat
