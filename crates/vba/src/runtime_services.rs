@@ -119,7 +119,7 @@ impl DateConversionService for HostDateConversion {
 fn to_vba_string(text: &str) -> RuntimeResult<Option<VbaString>> {
     VbaString::from_utf8(text)
         .map(Some)
-        .map_err(|diagnostic| vba_runtime::Error::Unsupported(format!("{HOST_DATE_CONVERSION_ID}:{}", diagnostic.message())))
+        .map_err(|diagnostic| vba_runtime::Error::Unsupported(format!("{HOST_DATE_CONVERSION_ID}:{}", diagnostic.message)))
 }
 
 fn parse_ymd(text: &str) -> Option<(i64, u32, u32)> {
@@ -183,8 +183,18 @@ fn month_from_name(text: &str) -> Option<u32> {
 fn parse_month_name_ymd(text: &str) -> Option<(i64, u32, u32)> {
     let fields: Vec<&str> = text.split([' ', ',', '-']).filter(|field| !field.is_empty()).collect();
     match fields.as_slice() {
-        [day, month, year] => Some((year.parse::<i64>().ok()?, month_from_name(month)?, day.parse::<u32>().ok()?)),
-        [month, day, year] => Some((year.parse::<i64>().ok()?, month_from_name(month)?, day.parse::<u32>().ok()?)),
+        [first, second, year] => {
+            let year = year.parse::<i64>().ok()?;
+            if let Some(month) = month_from_name(first) {
+                let day = second.parse::<u32>().ok()?;
+                Some((year, month, day))
+            } else if let Some(month) = month_from_name(second) {
+                let day = first.parse::<u32>().ok()?;
+                Some((year, month, day))
+            } else {
+                None
+            }
+        }
         _ => None,
     }
 }
@@ -232,7 +242,7 @@ fn is_numeric_text(text: &str) -> bool {
     };
     let mantissa_digits = mantissa.strip_prefix('.').unwrap_or(mantissa);
     let mantissa_digits = mantissa_digits.strip_suffix('.').unwrap_or(mantissa_digits);
-    if mantissa_digits.is_empty() || !mantissa_digits.chars().all(char::is_ascii_digit) {
+    if mantissa_digits.is_empty() || !mantissa_digits.chars().all(|c| c.is_ascii_digit()) {
         return false;
     }
     if mantissa.matches('.').count() > 1 {
@@ -241,7 +251,7 @@ fn is_numeric_text(text: &str) -> bool {
     match exponent {
         Some(exponent) => {
             let digits = exponent.strip_prefix(['+', '-']).unwrap_or(exponent);
-            !digits.is_empty() && digits.chars().all(char::is_ascii_digit)
+            !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
         }
         None => true,
     }
