@@ -296,12 +296,16 @@ mod tests {
 
     type R = Result<(), Box<dyn std::error::Error>>;
 
-    fn text(value: &str) -> R {
+    fn text(value: &str) -> Result<VbaString, Box<dyn std::error::Error>> {
         Ok(VbaString::from_utf8(value)?)
     }
 
-    fn parse(value: &str) -> R {
-        Ok(HostDateConversion.parse_date(&text(value)?, "invariant", "Gregorian").ok().flatten())
+    fn parse(value: &str) -> Result<Option<f64>, Box<dyn std::error::Error>> {
+        let text = VbaString::from_utf8(value)?;
+        Ok(HostDateConversion
+            .parse_date(&text, "invariant", "Gregorian")
+            .ok()
+            .flatten())
     }
 
     #[test]
