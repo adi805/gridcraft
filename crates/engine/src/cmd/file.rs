@@ -115,7 +115,8 @@ pub(crate) fn open_native(s: &mut Session, p: &Json, keep_blank: bool) -> Result
         s.close_document(0);
     }
     // Someone else may have made the file: its active content asks before it runs.
-    let mut doc = DocState::new(wb, path, title, crate::Trust::FromFile);
+    // Measurement variant: open with the file's cached values (PR #4568), no full recalc.
+    let mut doc = DocState::from_saved(wb, path, title, crate::Trust::FromFile);
     if read_only {
         doc.read_only_source = str_param(p, "path").map(str::to_string);
     }
