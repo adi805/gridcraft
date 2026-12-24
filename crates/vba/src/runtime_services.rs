@@ -240,8 +240,7 @@ fn is_numeric_text(text: &str) -> bool {
         Some((mantissa, exponent)) => (mantissa, Some(exponent)),
         None => (body, None),
     };
-    let mantissa_digits = mantissa.strip_prefix('.').unwrap_or(mantissa);
-    let mantissa_digits = mantissa_digits.strip_suffix('.').unwrap_or(mantissa_digits);
+    let mantissa_digits = mantissa.replace('.', "");
     if mantissa_digits.is_empty() || !mantissa_digits.chars().all(|c| c.is_ascii_digit()) {
         return false;
     }
