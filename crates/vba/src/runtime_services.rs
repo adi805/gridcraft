@@ -23,6 +23,8 @@ impl ClockService for HostClock {
     }
 
     fn now_serial(&self) -> RuntimeResult<f64> {
+        // Host-side seam: the VBA runtime is native, never wasm, so the wall clock is there.
+        #[allow(clippy::disallowed_methods)]
         let elapsed = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_err(|_| vba_runtime::Error::Unsupported(format!("{HOST_CLOCK_ID}:clock-before-epoch")))?;
@@ -403,6 +405,8 @@ mod tests {
     #[test]
     fn clock_serial_is_current_wall_time_after_1970() -> R {
         let serial = HostClock.now_serial().ok();
+        // A native test: the clock is there.
+        #[allow(clippy::disallowed_methods)]
         let days_since_epoch = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .ok()
