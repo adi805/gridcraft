@@ -19,7 +19,7 @@ required-features = ["vba"]
 
 [dependencies]
 gridcraft-vba = { path = "../vba", optional = true }
-vba-ui-egui = { git = "https://github.com/adi805/tiny-vba.git", rev = "bc60aa946a5c16c79a49d428b6f86c900b965de9", optional = true }
+vba-ui-egui = { git = "https://github.com/adi805/tiny-vba.git", rev = "e58b13c32a58be4c6dcedd46bcf108cc7a7137fe", optional = true }
 # The UI runtime that hosts this egui UI (`src/framework.rs`) and the framework dialogs, from the
 # one craft-libs revision every craft-libs dependency uses (see the root Cargo.toml).
 craft-ui = { git = "https://github.com/storytold/craft-libs", rev = "842aedc3b7fdd1500d095ba4fd62a7b60e8b04da" }
