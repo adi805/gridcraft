@@ -488,6 +488,10 @@ pub fn filter_list_items(items: &[String], typed: &str, cap: usize) -> Vec<usize
 /// at most [`LIST_MATCH_CAP`] of them, from at most [`LIST_SOURCE_BUDGET`] of source work.
 /// `truncated` says that more entries may exist (past the match cap, or past the source budget).
 pub(super) fn validation_list_cmd(s: &mut Session, p: &Json) -> Result<Json> {
+    let d = s.doc_mut()?;
+    let mut wb = (*d.wb).clone();
+    d.calc.recalc_all(&mut wb);
+    d.wb = std::sync::Arc::new(wb);
     let d = s.doc()?;
     let at = cell_param(s, p, "cell")?.unwrap_or(d.selection.active);
     let sheet = d.wb.active_sheet();
