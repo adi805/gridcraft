@@ -1,6 +1,9 @@
 # Forge CI for the fork — NOT part of any PR to upstream (repo rule: PRs do not
 # change .github/workflows). Lives on the ci/forge branch only.
-# Trigger manually with a ref input to build+test any fork branch.
+#
+# Same gate as `cargo xtask ci` (fmt, clippy, test, doctest, wasm, layers,
+# assets, parity, keytips) but driven by Forge over the WHOLE workspace, not
+# one crate. Dispatch it with a ref input to gate any fork branch.
 name: forge-ci
 
 on:
@@ -9,13 +12,21 @@ on:
       ref:
         description: "Fork ref to build and test"
         required: false
-        default: "feat/tiny-vba-integration"
+        default: "main"
+      workspace:
+        description: "Gate the whole workspace (true) or a single crate (false)"
+        required: false
+        default: "true"
       crate:
-        description: "Crate under test (cargo -p argument)"
+        description: "Crate under test when workspace=false (cargo -p argument)"
         required: false
         default: "gridcraft-vba"
       clippy:
         description: "Also run clippy (true/false)"
+        required: false
+        default: "true"
+      wasm:
+        description: "Also run the wasm32 check over the L0-L5 set (true/false)"
         required: false
         default: "true"
       build:
@@ -24,25 +35,47 @@ on:
         default: "false"
 
 env:
-  FORGE_VERSION: v0.2.1
+  FORGE_VERSION: v0.2.4
 
 jobs:
   forge-test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     env:
       CARGO_TERM_COLOR: always
     steps:
       - name: Checkout target ref
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.ref || 'feat/tiny-vba-integration' }}
+          ref: ${{ inputs.ref || 'main' }}
 
-      - name: Install Forge (pins rust 1.100.1 + backend)
+      # The workspace compiles apps/gridcraft (egui/eframe): same system
+      # libraries the main CI gate installs.
+      - name: Install system libraries for the GUI crates
+        if: inputs.workspace == 'true'
         run: |
-          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/0xtlt/forge/main/install.sh | sh
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config libxkbcommon-dev libwayland-dev libx11-dev libxcursor-dev \
+            libxrandr-dev libxi-dev libgtk-3-dev libfontconfig1-dev libfreetype-dev \
+            mesa-vulkan-drivers
+
+      - name: Install Forge (pinned ${{ env.FORGE_VERSION }})
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://raw.githubusercontent.com/0xtlt/forge/main/install.sh \
+            | FORGE_VERSION="$FORGE_VERSION" sh
           echo "$HOME/.forge/bin" >> "$GITHUB_PATH"
           "$HOME/.forge/bin/forge" --version
+
+      # Forge installs the rustc toolchain its backend was built for; the wasm
+      # target and rustfmt have to come from that same toolchain.
+      - name: Resolve the Forge toolchain and add wasm32
+        run: |
+          TOOLCHAIN=$(sed -n 's/.*"rustc_toolchain": *"\([^"]*\)".*/\1/p' "$HOME/.forge/manifest.json" | head -1)
+          test -n "$TOOLCHAIN" || { echo "no rustc_toolchain in $HOME/.forge/manifest.json"; exit 1; }
+          echo "forge toolchain: $TOOLCHAIN"
+          echo "FORGE_TOOLCHAIN=$TOOLCHAIN" >> "$GITHUB_ENV"
+          rustup target add wasm32-unknown-unknown --toolchain "$TOOLCHAIN"
 
       - name: Restore the Forge store
         id: forge-store
@@ -54,15 +87,50 @@ jobs:
             forge-store-${{ env.FORGE_VERSION }}-${{ env.ImageOS }}-${{ runner.arch }}-${{ hashFiles('Cargo.lock') }}-
             forge-store-${{ env.FORGE_VERSION }}-${{ env.ImageOS }}-${{ runner.arch }}-
 
-      - name: forge test
+      # rustfmt from the same toolchain Forge pinned, so formatting is stable
+      # across runner images.
+      - name: rustfmt --check
+        if: inputs.workspace == 'true'
         run: |
-          forge --version
-          forge test -p "${{ inputs.crate || 'gridcraft-vba' }}" --locked
+          rustup run "$FORGE_TOOLCHAIN" cargo fmt --all -- --check
 
       - name: forge clippy (optional)
         if: inputs.clippy == 'true'
         run: |
-          forge clippy -p "${{ inputs.crate || 'gridcraft-vba' }}" --all-targets -- -D warnings
+          if [ "${{ inputs.workspace }}" = "true" ]; then
+            forge clippy --workspace --all-targets --keep-going -- -D warnings
+          else
+            forge clippy -p "${{ inputs.crate || 'gridcraft-vba' }}" --all-targets -- -D warnings
+          fi
+
+      - name: forge test
+        run: |
+          forge --version
+          if [ "${{ inputs.workspace }}" = "true" ]; then
+            forge test --workspace --lib --bins --tests --locked
+            forge test --workspace --doc --locked
+          else
+            forge test -p "${{ inputs.crate || 'gridcraft-vba' }}" --locked
+          fi
+
+      # Workspace-only: the static xtask checks (no compiler involved).
+      - name: xtask checks (layers, assets, parity, keytips, i18n-report)
+        if: inputs.workspace == 'true'
+        run: |
+          forge build -p xtask --locked
+          ./target/debug/xtask layers
+          ./target/debug/xtask assets
+          ./target/debug/xtask parity --check
+          ./target/debug/xtask keytips --check
+          ./target/debug/xtask i18n-report
+
+      # xtask derives the layered crate set (L0-L5 + gridcraft-web) and shells
+      # out to `$CARGO`, so pointing CARGO at forge compiles that set with Forge.
+      - name: forge cross wasm32 (L0-L5 + gridcraft-web)
+        if: inputs.wasm == 'true' && inputs.workspace == 'true'
+        run: |
+          echo "CARGO=$HOME/.forge/bin/forge (xtask wasm set)"
+          CARGO="$HOME/.forge/bin/forge" ./target/debug/xtask wasm
 
       - name: forge build gridcraft-cli (optional)
         if: inputs.build == 'true'
@@ -80,10 +148,13 @@ jobs:
           path: dist/gridcraft-cli
           if-no-files-found: error
 
-      # Trusted runs only: this branch, never PR code.
+      # Trusted runs only: this branch, never PR code. Always run so a failing
+      # gate still warms the store for the next dispatch.
       - name: Trim the Forge store
+        if: always()
         run: forge store gc --max-size 2G
       - name: Save the Forge store
+        if: always()
         uses: actions/cache/save@v4
         with:
           path: ~/.forge/store
