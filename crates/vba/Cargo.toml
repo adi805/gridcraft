@@ -11,20 +11,20 @@ workspace = true
 [dependencies]
 serde = { workspace = true }
 serde_json = { workspace = true }
-vba-compiler = { git = "https://github.com/adi805/tiny-vba.git", rev = "8e29cb757bdbd09a77c11e7ada6bc5afacfea980" }
-vba-diagnostics = { git = "https://github.com/adi805/tiny-vba.git", rev = "8e29cb757bdbd09a77c11e7ada6bc5afacfea980" }
-vba-syntax = { git = "https://github.com/adi805/tiny-vba.git", rev = "8e29cb757bdbd09a77c11e7ada6bc5afacfea980" }
-vba-vm = { git = "https://github.com/adi805/tiny-vba.git", rev = "8e29cb757bdbd09a77c11e7ada6bc5afacfea980" }
-vba-ir = { git = "https://github.com/adi805/tiny-vba.git", rev = "8e29cb757bdbd09a77c11e7ada6bc5afacfea980" }
+vba-compiler = { git = "https://github.com/adi805/tiny-vba.git", rev = "5fbc5723fe1fc362775e46596ea29302e1fbc4ff" }
+vba-diagnostics = { git = "https://github.com/adi805/tiny-vba.git", rev = "5fbc5723fe1fc362775e46596ea29302e1fbc4ff" }
+vba-syntax = { git = "https://github.com/adi805/tiny-vba.git", rev = "5fbc5723fe1fc362775e46596ea29302e1fbc4ff" }
+vba-vm = { git = "https://github.com/adi805/tiny-vba.git", rev = "5fbc5723fe1fc362775e46596ea29302e1fbc4ff" }
+vba-ir = { git = "https://github.com/adi805/tiny-vba.git", rev = "5fbc5723fe1fc362775e46596ea29302e1fbc4ff" }
 gridcraft-engine = { workspace = true }
 gridcraft-chart = { workspace = true }
 gridcraft-model = { workspace = true }
-vba-foreign = { git = "https://github.com/adi805/tiny-vba.git", rev = "8e29cb757bdbd09a77c11e7ada6bc5afacfea980" }
-vba-ide = { git = "https://github.com/adi805/tiny-vba.git", rev = "8e29cb757bdbd09a77c11e7ada6bc5afacfea980" }
-vba-project = { git = "https://github.com/adi805/tiny-vba.git", rev = "8e29cb757bdbd09a77c11e7ada6bc5afacfea980" }
-vba-values = { git = "https://github.com/adi805/tiny-vba.git", rev = "8e29cb757bdbd09a77c11e7ada6bc5afacfea980" }
+vba-foreign = { git = "https://github.com/adi805/tiny-vba.git", rev = "5fbc5723fe1fc362775e46596ea29302e1fbc4ff" }
+vba-ide = { git = "https://github.com/adi805/tiny-vba.git", rev = "5fbc5723fe1fc362775e46596ea29302e1fbc4ff" }
+vba-project = { git = "https://github.com/adi805/tiny-vba.git", rev = "5fbc5723fe1fc362775e46596ea29302e1fbc4ff" }
+vba-values = { git = "https://github.com/adi805/tiny-vba.git", rev = "5fbc5723fe1fc362775e46596ea29302e1fbc4ff" }
 
-vba-runtime = { git = "https://github.com/adi805/tiny-vba.git", rev = "8e29cb757bdbd09a77c11e7ada6bc5afacfea980" }
+vba-runtime = { git = "https://github.com/adi805/tiny-vba.git", rev = "5fbc5723fe1fc362775e46596ea29302e1fbc4ff" }
 
 [dev-dependencies]
 image = { workspace = true }
