@@ -479,7 +479,9 @@ pub fn font_definitions_for_language(language: crate::i18n::Language) -> FontDef
 /// machine see the same font set. Craft-fonts remains a pinned build input rather than a repository
 /// asset; without it only egui's bundled faces are available, which is the documented no-font mode.
 pub fn pinned_font_definitions() -> FontDefinitions {
-    font_definitions_impl(crate::i18n::Language::En, Vec::new(), false)
+    // Keep the catalog deterministic while allowing the role candidates to provide the host's
+    // Unicode Latin face when the bundled Ubuntu face lacks an extended glyph.
+    font_definitions_impl(crate::i18n::Language::En, Vec::new(), true)
 }
 
 /// [`font_definitions_for_language`] that also binds the workbook fonts in `used` that are
